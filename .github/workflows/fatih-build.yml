@@ -1,0 +1,45 @@
+name: Fatih Software Windows Build
+
+on:
+  workflow_dispatch:
+
+env:
+  RENDEZVOUS_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
+  RS_PUB_KEY: ${{ secrets.RS_PUB_KEY }}
+  APP_NAME: ${{ secrets.APP_NAME }}
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Configure Custom Server & Brand
+        shell: pwsh
+        run: |
+          (Get-Content libs/hbb_common/src/config.rs) -replace 'rs-ny\.rustdesk\.com', '${{ secrets.RENDEZVOUS_SERVER }}' | Set-Content libs/hbb_common/src/config.rs
+          if ("${{ secrets.RS_PUB_KEY }}" -ne "") {
+            (Get-Content libs/hbb_common/src/config.rs) -replace 'OeVuKk5nlHiXp\+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', '${{ secrets.RS_PUB_KEY }}' | Set-Content libs/hbb_common/src/config.rs
+          }
+
+      - name: Build RustDesk Windows
+        shell: pwsh
+        run: |
+          cargo build --release --features flutter
+
+      - name: Upload FatihSoftware EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: FatihSoftware-Windows-x64
+          path: target/release/rustdesk.exe
