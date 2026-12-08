@@ -1,6 +1,9 @@
 name: Build the flutter version of the RustDesk
 
 on:
+  workflow_dispatch:
+  push:
+
   workflow_call:
     inputs:
       upload-artifact:
