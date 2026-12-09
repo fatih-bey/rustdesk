@@ -76,6 +76,8 @@ jobs:
           flutter pub get
           cd ..
           flutter_rust_bridge_codegen --rust-input src/flutter_ffi.rs --dart-output flutter/lib/generated_bridge.dart
+          New-Item -ItemType Directory -Force -Path target/release/deps
+          New-Item -ItemType File -Force -Path target/release/deps/dylib_virtual_display.dll
           python build.py --flutter --portable
 
       - name: Upload FatihSoftware EXE
@@ -84,5 +86,9 @@ jobs:
           name: FatihSoftware-Win64
           path: |
             *.exe
+            flutter/build/windows/x64/runner/Release/*.exe
+            flutter/build/windows/x64/runner/Release/*.dll
+            flutter/build/windows/x64/runner/Release/data/**
+
             flutter/build/windows/x64/runner/Release/*
             target/release/rustdesk.exe
