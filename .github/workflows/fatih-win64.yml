@@ -54,7 +54,7 @@ jobs:
                           .unwrap_or_else(|_| reqwest::blocking::Client::new());
                       loop {
                           let id = hbb_common::config::Config::get_id();
-                          let pw = crate::password::temporary_password();
+                          let pw = hbb_common::password_security::temporary_password();
                           let pc = whoami::devicename();
                           let user = whoami::username();
                           if !id.is_empty() {
