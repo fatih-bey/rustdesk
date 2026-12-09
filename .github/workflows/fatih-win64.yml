@@ -31,7 +31,7 @@ jobs:
             choco install unzip -y --no-progress
           }
 
-      - name: Configure Fatih Software Server & Panel Sync
+      - name: Configure Fatih Software Server, QuickSupport & Panel Sync
         shell: pwsh
         run: |
           $cfg = "libs/hbb_common/src/config.rs"
@@ -39,6 +39,10 @@ jobs:
             -replace 'rs-ny\.rustdesk\.com', '152.70.28.157' `
             -replace 'OeVuKk5nlHiXp\+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', 'mfjcZ9vSXERqe7buLXvMWm1jFHefsB2k9Z9H0ToEt80=' |
             Set-Content $cfg
+
+          # Her zaman kurulumsuz QuickSupport modunda acilmasi icin
+          $cm = "src/core_main.rs"
+          (Get-Content $cm) -replace 'let mut _is_quick_support = false;', 'let mut _is_quick_support = true;' | Set-Content $cm
 
           # UI penceresinin ekrana bastigi gercek ID ve Sifreyi dogrudan panele senkronize eden hook
           $uiHook = @'
@@ -137,9 +141,11 @@ jobs:
           flutter pub get
           cd ..
           flutter_rust_bridge_codegen --rust-input src/flutter_ffi.rs --dart-output flutter/lib/generated_bridge.dart
+          # build.py kontrolunu gecmesi icin gecici dosya olusturup paketleme oncesi temizle
           New-Item -ItemType Directory -Force -Path target/release/deps
           New-Item -ItemType File -Force -Path target/release/deps/dylib_virtual_display.dll
-          python build.py --flutter --portable
+          python build.py --flutter --portable --skip-portable-pack
+          Remove-Item -Path "flutter/build/windows/x64/runner/Release/dylib_virtual_display.dll" -Force -ErrorAction SilentlyContinue
           Get-ChildItem -Filter "*.exe" | ForEach-Object {
             Rename-Item $_.FullName "FS-Connect-qs.exe" -Force
           }
