@@ -82,22 +82,19 @@ jobs:
           channel: 'stable'
           flutter-version: '3.24.5'
 
-      - name: Fix CMake VS2022 Everywhere
+      - name: Wrap CMake to Force Visual Studio 2022
         shell: pwsh
         run: |
-          Get-ChildItem -Recurse -Include *.txt,*.py,*.cmake | ForEach-Object {
-            $c = Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue
-            if ($c -match 'Visual Studio 16 2019') {
-              $c -replace 'Visual Studio 16 2019', 'Visual Studio 17 2022' | Set-Content $_.FullName -NoNewline
-            }
-          }
-          $flutterRoot = (Get-Command flutter).Source | Split-Path | Split-Path
-          Get-ChildItem -Path $flutterRoot -Recurse -Include *.dart,*.cmake -ErrorAction SilentlyContinue | ForEach-Object {
-            $c = Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue
-            if ($c -match 'Visual Studio 16 2019') {
-              $c -replace 'Visual Studio 16 2019', 'Visual Studio 17 2022' | Set-Content $_.FullName -NoNewline
-            }
-          }
+          $realCmake = (Get-Command cmake.exe).Source
+          New-Item -ItemType Directory -Force -Path "C:\cmake_wrap" | Out-Null
+          $wrapScript = @"
+          import sys, subprocess
+          args = [a.replace("Visual Studio 16 2019", "Visual Studio 17 2022") for a in sys.argv[1:]]
+          sys.exit(subprocess.call([r"$realCmake"] + args))
+          "@
+          Set-Content -Path "C:\cmake_wrap\cmake_proxy.py" -Value $wrapScript
+          Set-Content -Path "C:\cmake_wrap\cmake.bat" -Value "@echo off`r`npython C:\cmake_wrap\cmake_proxy.py %*"
+          echo "C:\cmake_wrap" >> $env:GITHUB_PATH
 
       - name: Install vcpkg dependencies
         shell: pwsh
