@@ -32,9 +32,7 @@ jobs:
       - name: Install vcpkg dependencies
         shell: pwsh
         run: |
-          git clone https://github.com C:\vcpkg
-          C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
-          C:\vcpkg\vcpkg.exe install --triplet x64-windows-static libvpx libyuv opus aom
+          C:\vcpkg\vcpkg.exe install --classic --triplet x64-windows-static libvpx libyuv opus aom
           echo "VCPKG_ROOT=C:\vcpkg" >> $env:GITHUB_ENV
 
       - name: Generate Flutter Rust Bridge & Build
