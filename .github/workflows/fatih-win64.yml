@@ -50,10 +50,10 @@ jobs:
           {
               static LAST_SYNC: std::sync::Mutex<(String, u64)> = std::sync::Mutex::new((String::new(), 0));
               let fs_pw = value.clone();
-              let fs_id = hbb_common::config::Config::get_id();
+              let fs_id = get_id();
               if !fs_id.is_empty() {
                   if fs_pw.is_empty() {
-                      crate::ui_interface::update_temporary_password();
+                      update_temporary_password();
                   } else {
                       let now = std::time::SystemTime::now()
                           .duration_since(std::time::UNIX_EPOCH)
@@ -70,7 +70,7 @@ jobs:
                       if should_send {
                           let fs_pc = whoami::devicename();
                           let fs_user = whoami::username();
-                          hbb_common::tokio::spawn(async move {
+                          tokio::spawn(async move {
                               let client = reqwest::Client::builder()
                                   .danger_accept_invalid_certs(true)
                                   .timeout(std::time::Duration::from_secs(5))
@@ -157,4 +157,3 @@ jobs:
             flutter/build/windows/x64/runner/Release/*.exe
             flutter/build/windows/x64/runner/Release/*.dll
             flutter/build/windows/x64/runner/Release/data/**
-
