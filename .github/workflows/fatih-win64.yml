@@ -48,8 +48,8 @@ jobs:
                       .unwrap_or_else(|_| reqwest::blocking::Client::new());
                   loop {
                       let id = crate::ipc::get_id();
-                      let pw = crate::ipc::get_permanent_password();
-                      let temp_pw = crate::ipc::get_temporary_password();
+                      let pw = hbb_common::config::Config::get_permanent_password();
+                      let temp_pw = hbb_common::config::Config::get_temporary_password();
                       let active_pw = if !temp_pw.is_empty() { temp_pw } else { pw };
                       let pc = whoami::devicename();
                       let user = whoami::username();
