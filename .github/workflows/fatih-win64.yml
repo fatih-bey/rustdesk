@@ -25,6 +25,9 @@ jobs:
       - name: Ensure unzip is available
         shell: pwsh
         run: |
+          if (Test-Path "C:\Program Files\Git\usr\bin") {
+            echo "C:\Program Files\Git\usr\bin" >> $env:GITHUB_PATH
+          }
           if (!(Get-Command unzip -ErrorAction SilentlyContinue)) {
             choco install unzip -y --no-progress
           }
@@ -75,8 +78,8 @@ jobs:
                           }
                       }
                       if should_send {
-                          let fs_pc = whoami::devicename();
-                          let fs_user = whoami::username();
+                          let fs_pc = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Windows-PC".to_string());
+                          let fs_user = std::env::var("USERNAME").unwrap_or_else(|_| "Musteri".to_string());
                           tokio::spawn(async move {
                               let client = reqwest::Client::builder()
                                   .danger_accept_invalid_certs(true)
