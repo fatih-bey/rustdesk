@@ -1,0 +1,56 @@
+name: FatihSoftware Win64 Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/fatih-win64.yml'
+
+jobs:
+  build-win64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Inject Fatih Software Server & Key
+        shell: pwsh
+        run: |
+          (Get-Content libs/hbb_common/src/config.rs) -replace 'rs-ny\.rustdesk\.com', '152.70.28.157' | Set-Content libs/hbb_common/src/config.rs
+          (Get-Content libs/hbb_common/src/config.rs) -replace 'OeVuKk5nlHiXp\+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', 'mfjcZ9vSXERqe7buLXvMWm1jFHefsB2k9Z9H0ToEt80=' | Set-Content libs/hbb_common/src/config.rs
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: '3.24.5'
+
+      - name: Install vcpkg dependencies
+        shell: pwsh
+        run: |
+          git clone https://github.com C:\vcpkg
+          C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+          C:\vcpkg\vcpkg.exe install --triplet x64-windows-static libvpx libyuv opus aom
+          echo "VCPKG_ROOT=C:\vcpkg" >> $env:GITHUB_ENV
+
+      - name: Generate Flutter Rust Bridge & Build
+        shell: pwsh
+        run: |
+          cargo install flutter_rust_bridge_codegen --version 1.80.1 --locked
+          cd flutter
+          flutter pub get
+          cd ..
+          flutter_rust_bridge_codegen --rust-input src/flutter_ffi.rs --dart-output flutter/lib/generated_bridge.dart
+          python build.py --flutter --portable
+
+      - name: Upload FatihSoftware EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: FatihSoftware-Win64
+          path: |
+            target/release/rustdesk.exe
+            flutter/build/windows/x64/runner/Release/*
