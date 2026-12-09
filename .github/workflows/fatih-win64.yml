@@ -31,7 +31,7 @@ jobs:
             choco install unzip -y --no-progress
           }
 
-      - name: Configure Fatih Software Server, Branding & Panel Sync
+      - name: Configure Fatih Software Server & Panel Sync
         shell: pwsh
         run: |
           $cfg = "libs/hbb_common/src/config.rs"
@@ -39,19 +39,6 @@ jobs:
             -replace 'rs-ny\.rustdesk\.com', '152.70.28.157' `
             -replace 'OeVuKk5nlHiXp\+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', 'mfjcZ9vSXERqe7buLXvMWm1jFHefsB2k9Z9H0ToEt80=' |
             Set-Content $cfg
-
-          # Flutter ve Windows C++ tarafinda FS Connect marka adi ve kurulum ekranini kapatma
-          $mainDart = "flutter/lib/main.dart"
-          if (Test-Path $mainDart) {
-            (Get-Content $mainDart) -replace "'RustDesk'", "'FS Connect'" -replace '"RustDesk"', '"FS Connect"' | Set-Content $mainDart
-          }
-          $winMain = "flutter/windows/runner/main.cpp"
-          if (Test-Path $winMain) {
-            (Get-Content $winMain) `
-              -replace 'L"RustDesk"', 'L"FS Connect"' `
-              -replace 'bool is_disable_installation =\s*rustdesk_is_disable_installation && rustdesk_is_disable_installation\(\) != 0;', 'bool is_disable_installation = true;' |
-              Set-Content $winMain
-          }
 
           # UI penceresinin ekrana bastigi gercek ID ve Sifreyi dogrudan panele senkronize eden hook
           $uiHook = @'
