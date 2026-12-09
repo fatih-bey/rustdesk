@@ -73,6 +73,11 @@ jobs:
           Add-Content -Path src/lib.rs -Value $telemetryCode
           (Get-Content src/main.rs) -replace 'fn main\(\) \{', "fn main() {`n    rustdesk::start_fatih_panel_reporter();" | Set-Content src/main.rs
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
@@ -89,6 +94,7 @@ jobs:
         shell: pwsh
         run: |
           $realCmake = (Get-Command cmake.exe).Source
+          $realPy = (Get-Command python.exe).Source
           New-Item -ItemType Directory -Force -Path "C:\cmake_wrap" | Out-Null
           $wrapScript = @"
           import sys, subprocess
@@ -96,7 +102,7 @@ jobs:
           sys.exit(subprocess.call([r"$realCmake"] + args))
           "@
           Set-Content -Path "C:\cmake_wrap\cmake_proxy.py" -Value $wrapScript
-          Set-Content -Path "C:\cmake_wrap\cmake.bat" -Value "@echo off`r`npython C:\cmake_wrap\cmake_proxy.py %*"
+          Set-Content -Path "C:\cmake_wrap\cmake.bat" -Value "@echo off`r`n`"$realPy`" C:\cmake_wrap\cmake_proxy.py %*"
           echo "C:\cmake_wrap" >> $env:GITHUB_PATH
 
       - name: Install vcpkg dependencies
