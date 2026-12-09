@@ -9,6 +9,8 @@ on:
 jobs:
   build-win64:
     runs-on: windows-latest
+    env:
+      CMAKE_GENERATOR: "Visual Studio 17 2022"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,6 +31,13 @@ jobs:
         with:
           channel: 'stable'
           flutter-version: '3.24.5'
+
+      - name: Fix CMake Visual Studio 2022 Generator
+        shell: pwsh
+        run: |
+          if (Test-Path flutter/windows/CMakeLists.txt) {
+            (Get-Content flutter/windows/CMakeLists.txt) -replace 'Visual Studio 16 2019', 'Visual Studio 17 2022' | Set-Content flutter/windows/CMakeLists.txt
+          }
 
       - name: Install vcpkg dependencies
         shell: pwsh
