@@ -22,13 +22,12 @@ jobs:
         with:
           arch: x64
 
-      - name: Ensure unzip is available
+      - name: Ensure unzip is available safely
         shell: pwsh
         run: |
-          if (Test-Path "C:\Program Files\Git\usr\bin") {
-            echo "C:\Program Files\Git\usr\bin" >> $env:GITHUB_PATH
-          }
-          if (!(Get-Command unzip -ErrorAction SilentlyContinue)) {
+          if (Test-Path "C:\Program Files\Git\usr\bin\unzip.exe") {
+            Copy-Item "C:\Program Files\Git\usr\bin\unzip.exe" "C:\Windows\System32\unzip.exe" -Force
+          } elseif (!(Get-Command unzip -ErrorAction SilentlyContinue)) {
             choco install unzip -y --no-progress
           }
 
