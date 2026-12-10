@@ -22,13 +22,16 @@ jobs:
         with:
           arch: x64
 
-      - name: Ensure unzip is available safely
+      - name: Ensure unzip and 7z SFX are available
         shell: pwsh
         run: |
           if (Test-Path "C:\Program Files\Git\usr\bin\unzip.exe") {
             Copy-Item "C:\Program Files\Git\usr\bin\unzip.exe" "C:\Windows\System32\unzip.exe" -Force
           } elseif (!(Get-Command unzip -ErrorAction SilentlyContinue)) {
             choco install unzip -y --no-progress
+          }
+          if (!(Test-Path "C:\Program Files\7-Zip\7z.sfx")) {
+            choco install 7zip -y --no-progress
           }
 
       - name: Setup Python
@@ -148,11 +151,25 @@ jobs:
           Remove-Item -Path "flutter/build/windows/x64/runner/Release/dylib_virtual_display.dll" -Force -ErrorAction SilentlyContinue
           Rename-Item "flutter/build/windows/x64/runner/Release/rustdesk.exe" "FS-Connect-qs.exe" -Force
 
-      - name: Upload FatihSoftware Package
+      - name: Pack Single Standalone EXE (7-Zip SFX)
+        shell: pwsh
+        run: |
+          $releaseDir = "flutter\build\windows\x64\runner\Release"
+          & "C:\Program Files\7-Zip\7z.exe" a -t7z -mx=5 "payload.7z" "$releaseDir\*"
+
+          $sfxConfig = @"
+          ;!@Install@!UTF-8!
+          Title="FS Connect Uzak Destek"
+          RunProgram="FS-Connect-qs.exe"
+          GUIMode="2"
+          ;!@InstallEnd@!
+          "@
+          [System.IO.File]::WriteAllText("config.txt", $sfxConfig, (New-Object System.Text.UTF8Encoding($false)))
+
+          cmd /c copy /b "C:\Program Files\7-Zip\7z.sfx" + "config.txt" + "payload.7z" "FS-Connect-qs.exe"
+
+      - name: Upload Single Standalone EXE
         uses: actions/upload-artifact@v4
         with:
-          name: FS-Connect-Win64
-          path: |
-            flutter/build/windows/x64/runner/Release/*.exe
-            flutter/build/windows/x64/runner/Release/*.dll
-            flutter/build/windows/x64/runner/Release/data/**
+          name: FS-Connect-Win64-TekDosya
+          path: FS-Connect-qs.exe
