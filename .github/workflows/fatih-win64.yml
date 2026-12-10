@@ -22,7 +22,7 @@ jobs:
         with:
           arch: x64
 
-      - name: Ensure unzip and 7z SFX are available
+      - name: Ensure unzip is available safely
         shell: pwsh
         run: |
           if (Test-Path "C:\Program Files\Git\usr\bin\unzip.exe") {
@@ -30,19 +30,17 @@ jobs:
           } elseif (!(Get-Command unzip -ErrorAction SilentlyContinue)) {
             choco install unzip -y --no-progress
           }
-          if (!(Test-Path "C:\Program Files\7-Zip\7z.sfx")) {
-            choco install 7zip -y --no-progress
-          }
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Configure Fatih Software Server & Password Sync (Python Safe Patch)
+      - name: Configure Fatih Software Server, Password Sync & Clean Portable Pack
         shell: pwsh
         run: |
           @'
+          # 1. Server IP ve Public Key ayari
           cfg_path = 'libs/hbb_common/src/config.rs'
           with open(cfg_path, 'r', encoding='utf-8') as f:
               cfg = f.read()
@@ -51,6 +49,7 @@ jobs:
           with open(cfg_path, 'w', encoding='utf-8') as f:
               f.write(cfg)
 
+          # 2. password_security.rs icine gercek uretilen sifreyi panele atan izole fonksiyon
           ps_path = 'libs/hbb_common/src/password_security.rs'
           with open(ps_path, 'r', encoding='utf-8') as f:
               ps = f.read()
@@ -100,7 +99,15 @@ jobs:
           ps = ps + "\n" + hook_fn
           with open(ps_path, 'w', encoding='utf-8') as f:
               f.write(ps)
-          print("Basariyla yamalandi!")
+
+          # 3. build.py icindeki sahte dylib_virtual_display.dll kopyalamasini kaldir (bozuk 0 KB DLL gomulmesin)
+          with open('build.py', 'r', encoding='utf-8') as f:
+              bp = f.read()
+          bp_lines = [line for line in bp.splitlines() if 'dylib_virtual_display.dll' not in line]
+          with open('build.py', 'w', encoding='utf-8') as f:
+              f.write('\n'.join(bp_lines) + '\n')
+
+          print("Tum yamalar basariyla uygulandi!")
           '@ | Set-Content -Path "patch_fs.py" -Encoding UTF8
           python patch_fs.py
           Remove-Item "patch_fs.py" -Force
@@ -137,7 +144,7 @@ jobs:
           C:\vcpkg\vcpkg.exe install --classic --triplet x64-windows-static libvpx libyuv opus aom
           echo "VCPKG_ROOT=C:\vcpkg" >> $env:GITHUB_ENV
 
-      - name: Generate Flutter Rust Bridge & Build
+      - name: Generate Flutter Rust Bridge & Build Native Portable EXE
         shell: pwsh
         run: |
           cargo install flutter_rust_bridge_codegen --version 1.80.1 --locked
@@ -145,31 +152,13 @@ jobs:
           flutter pub get
           cd ..
           flutter_rust_bridge_codegen --rust-input src/flutter_ffi.rs --dart-output flutter/lib/generated_bridge.dart
-          New-Item -ItemType Directory -Force -Path target/release/deps
-          New-Item -ItemType File -Force -Path target/release/deps/dylib_virtual_display.dll
-          python build.py --flutter --portable --skip-portable-pack
-          Remove-Item -Path "flutter/build/windows/x64/runner/Release/dylib_virtual_display.dll" -Force -ErrorAction SilentlyContinue
-          Rename-Item "flutter/build/windows/x64/runner/Release/rustdesk.exe" "FS-Connect-qs.exe" -Force
+          python build.py --flutter --portable
+          Get-ChildItem -Filter "*.exe" | ForEach-Object {
+            Rename-Item $_.FullName "FS-Connect-qs.exe" -Force
+          }
 
-      - name: Pack Single Standalone EXE (7-Zip SFX)
-        shell: pwsh
-        run: |
-          $releaseDir = "flutter\build\windows\x64\runner\Release"
-          & "C:\Program Files\7-Zip\7z.exe" a -t7z -mx=5 "payload.7z" "$releaseDir\*"
-
-          $sfxConfig = @"
-          ;!@Install@!UTF-8!
-          Title="FS Connect Uzak Destek"
-          RunProgram="FS-Connect-qs.exe"
-          GUIMode="2"
-          ;!@InstallEnd@!
-          "@
-          [System.IO.File]::WriteAllText("config.txt", $sfxConfig, (New-Object System.Text.UTF8Encoding($false)))
-
-          cmd /c copy /b "C:\Program Files\7-Zip\7z.sfx" + "config.txt" + "payload.7z" "FS-Connect-qs.exe"
-
-      - name: Upload Single Standalone EXE
+      - name: Upload Native Portable EXE
         uses: actions/upload-artifact@v4
         with:
-          name: FS-Connect-Win64-TekDosya
+          name: FS-Connect-Win64-Portable
           path: FS-Connect-qs.exe
