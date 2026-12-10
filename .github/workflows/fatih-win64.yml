@@ -91,7 +91,12 @@ jobs:
           }'''
 
           assert target in ps, "Hedef fonksiyon bulunamadi!"
-          ps = ps.replace(target, replacement) + "\n" + hook_fn
+          ps = ps.replace(target, replacement)
+          ps = ps.replace(
+              'Arc::new(RwLock::new(get_auto_password()))',
+              'Arc::new(RwLock::new({ let p = get_auto_password(); fs_notify_panel(p.clone()); p }))'
+          )
+          ps = ps + "\n" + hook_fn
           with open(ps_path, 'w', encoding='utf-8') as f:
               f.write(ps)
           print("Basariyla yamalandi!")
