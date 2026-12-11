@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - '.github/workflows/fatih-win64.yml'
+      - 'patch_fs.py'
 
 jobs:
   build-win64:
