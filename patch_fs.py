@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont
 cfg_path = 'libs/hbb_common/src/config.rs'
 with open(cfg_path, 'r', encoding='utf-8') as f:
     cfg = f.read()
-cfg = cfg.replace('https://rustdesk.com', '152.70.28.157')
+cfg = cfg.replace('rs-ny' + '.rustdesk.com', '152.70.28.157')
 cfg = cfg.replace('OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', 'mfjcZ9vSXERqe7buLXvMWm1jFHefsB2k9Z9H0ToEt80=')
 with open(cfg_path, 'w', encoding='utf-8') as f:
     f.write(cfg)
