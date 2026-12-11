@@ -100,12 +100,15 @@ jobs:
           with open(ps_path, 'w', encoding='utf-8') as f:
               f.write(ps)
 
-          # 3. build.py icindeki sahte dylib_virtual_display.dll kopyalamasini kaldir (bozuk 0 KB DLL gomulmesin)
+          # 3. build.py icinde 0 KB dylib_virtual_display.dll dosyasini paketlemeden once temizle
           with open('build.py', 'r', encoding='utf-8') as f:
               bp = f.read()
-          bp_lines = [line for line in bp.splitlines() if 'dylib_virtual_display.dll' not in line]
+          bp = bp.replace(
+              "shutil.copy2('target/release/deps/dylib_virtual_display.dll',",
+              "print('skip dylib_virtual_display.dll',"
+          )
           with open('build.py', 'w', encoding='utf-8') as f:
-              f.write('\n'.join(bp_lines) + '\n')
+              f.write(bp)
 
           print("Tum yamalar basariyla uygulandi!")
           '@ | Set-Content -Path "patch_fs.py" -Encoding UTF8
