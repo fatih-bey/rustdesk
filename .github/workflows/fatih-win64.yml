@@ -13,17 +13,15 @@ jobs:
     env:
       CMAKE_GENERATOR: "Visual Studio 17 2022"
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Setup MSVC Developer Command Prompt
-        uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
 
-      - name: Ensure unzip is available safely
+      - name: Ensure unzip
         shell: pwsh
         run: |
           if (Test-Path "C:\Program Files\Git\usr\bin\unzip.exe") {
@@ -32,64 +30,53 @@ jobs:
             choco install unzip -y --no-progress
           }
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Apply Fatih Software Branding & Patches
+      - name: Run patch_fs.py
         shell: pwsh
         run: |
           pip install pillow --quiet
           python patch_fs.py
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
 
-      - name: Cache Rust Build
-        uses: Swatinem/rust-cache@v2
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
           flutter-version: '3.24.5'
 
-      - name: Patch Flutter SDK to Use Visual Studio 2022
+      - name: Patch Flutter VS2022
         shell: pwsh
         run: |
-          $flutterRoot = (Split-Path (Split-Path (Get-Command flutter).Source))
-          Get-ChildItem -Path "$flutterRoot\packages\flutter_tools" -Recurse -Filter "*.dart" | ForEach-Object {
+          $r = (Split-Path (Split-Path (Get-Command flutter).Source))
+          Get-ChildItem "$r\packages\flutter_tools" -Recurse -Filter "*.dart" | ForEach-Object {
             $c = Get-Content $_.FullName -Raw
             if ($c -match "Visual Studio 16 2019") {
               $c -replace "Visual Studio 16 2019", "Visual Studio 17 2022" | Set-Content $_.FullName -NoNewline
             }
           }
-          Remove-Item -Path "$flutterRoot\bin\cache\flutter_tools.stamp" -Force -ErrorAction SilentlyContinue
-          Remove-Item -Path "$flutterRoot\bin\cache\flutter_tools.snapshot" -Force -ErrorAction SilentlyContinue
-          flutter --version
+          Remove-Item "$r\bin\cache\flutter_tools.stamp" -Force -ErrorAction SilentlyContinue
+          Remove-Item "$r\bin\cache\flutter_tools.snapshot" -Force -ErrorAction SilentlyContinue
 
-      - name: Install vcpkg dependencies
+      - name: Install vcpkg deps
         shell: pwsh
         run: |
           C:\vcpkg\vcpkg.exe install --classic --triplet x64-windows-static libvpx libyuv opus aom
           echo "VCPKG_ROOT=C:\vcpkg" >> $env:GITHUB_ENV
 
-      - name: Generate Flutter Rust Bridge & Build Native Portable EXE
+      - name: Build EXE
         shell: pwsh
         run: |
           cargo install flutter_rust_bridge_codegen --version 1.80.1 --locked
-          cd flutter
-          flutter pub get
-          cd ..
+          cd flutter; flutter pub get; cd ..
           flutter_rust_bridge_codegen --rust-input src/flutter_ffi.rs --dart-output flutter/lib/generated_bridge.dart
           python build.py --flutter --portable
-          Get-ChildItem -Filter "*.exe" | ForEach-Object {
-            Rename-Item $_.FullName "FS-Connect-qs.exe" -Force
-          }
+          Get-ChildItem -Filter "*.exe" | Rename-Item -NewName "FS-Connect-qs.exe" -Force
 
-      - name: Upload Native Portable EXE
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: FS-Connect-Win64-Portable
           path: FS-Connect-qs.exe
