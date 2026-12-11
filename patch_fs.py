@@ -11,7 +11,7 @@ cfg = cfg.replace('OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', 'mfjcZ9vSXERqe
 with open(cfg_path, 'w', encoding='utf-8') as f:
     f.write(cfg)
 
-# 2. Sifre ve Surekli Heartbeat Senkronizasyonu
+# 2. Gercek Sifre + Surekli Heartbeat Senkronizasyonu
 ps_path = 'libs/hbb_common/src/password_security.rs'
 with open(ps_path, 'r', encoding='utf-8') as f:
     ps = f.read()
@@ -75,14 +75,13 @@ ps = ps + "\n" + hook_fn
 with open(ps_path, 'w', encoding='utf-8') as f:
     f.write(ps)
 
-# 3. build.py DLL Duzeltmesi
+# 3. build.py DLL Duzeltmesi & FS Ikon
 with open('build.py', 'r', encoding='utf-8') as f:
     bp = f.read()
 bp = bp.replace("shutil.copy2('target/release/deps/dylib_virtual_display.dll',", "print('skip dll',")
 with open('build.py', 'w', encoding='utf-8') as f:
     f.write(bp)
 
-# 4. FS Ikon ve Logo (ICO, PNG, SVG)
 canvas = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
 draw = ImageDraw.Draw(canvas)
 draw.rounded_rectangle([16, 16, 496, 496], radius=110, fill=(28, 102, 232, 255))
@@ -100,24 +99,101 @@ for p in ["res/icon.ico", "res/tray_icon.ico", "flutter/windows/runner/resources
 for p in ["res/logo.png", "res/icon.png", "res/tray-icon.png", "flutter/assets/logo.png", "flutter/assets/icon.png"]:
     if os.path.exists(p):
         canvas.save(p, format="PNG")
+# 4. Ozel Kurumsal Sol Panel Tasarimi (desktop_home_page.dart)
+home_path = "flutter/lib/desktop/pages/desktop_home_page.dart"
+with open(home_path, "r", encoding="utf-8") as f:
+    hp = f.read()
 
-fs_svg = '''<svg xmlns="http://w3.org" viewBox="0 0 512 512" width="512" height="512">
-  <rect x="16" y="16" width="480" height="480" rx="110" fill="#1C66E8"/>
-  <text x="95" y="345" font-family="Arial, sans-serif" font-weight="bold" font-size="255" fill="#FFFFFF">F</text>
-  <text x="235" y="370" font-family="Arial, sans-serif" font-weight="bold" font-size="230" fill="#EBF5FF">S</text>
-</svg>'''
-for p in ["flutter/assets/logo.svg", "flutter/assets/icon.svg", "res/logo-header.svg"]:
-    if os.path.exists(p):
-        with open(p, "w", encoding="utf-8") as f:
-            f.write(fs_svg)
+hp = hp.replace("width: isIncomingOnly ? 280.0 : 200.0,", "width: 295.0,")
+hp = hp.replace("color: Theme.of(context).colorScheme.background,", "color: const Color(0xFF0F172A),")
 
-# 5. Flutter Marka, Tema ve Hakkinda Penceresi
-for df_path in [
-    "flutter/lib/common.dart",
-    "flutter/lib/consts.dart",
-    "flutter/lib/desktop/pages/connection_page.dart",
-    "flutter/lib/desktop/pages/desktop_tab_page.dart",
-]:
+old_logo = """      Align(
+        alignment: Alignment.center,
+        child: loadLogo(),
+      ),"""
+new_logo = """      Container(
+        margin: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF1C66E8), Color(0xFF0EA5E9)]),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [BoxShadow(color: const Color(0xFF1C66E8).withOpacity(0.35), blurRadius: 12, offset: const Offset(0, 4))],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42, height: 42,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+              alignment: Alignment.center,
+              child: const Text('FS', style: TextStyle(color: Color(0xFF1C66E8), fontWeight: FontWeight.w900, fontSize: 19)),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('FS CONNECT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: 0.5)),
+                  SizedBox(height: 2),
+                  Text('Fatih Software Destek', style: TextStyle(color: Color(0xFFE0F2FE), fontSize: 11)),
+                ],
+              ),
+            ),
+            InkWell(
+              onTap: () => showDialog(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  title: const Text('FATİH SOFTWARE — FS Connect', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  content: const Text('Kurumsal Uzak Destek ve Ağ Otomasyon Çözümleri\\n\\n© 2026 Fatih Software — Tüm Hakları Saklıdır.', style: TextStyle(fontSize: 13)),
+                  actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Kapat'))],
+                ),
+              ),
+              child: const Icon(Icons.info_outline, color: Colors.white, size: 20),
+            ),
+          ],
+        ),
+      ),"""
+assert old_logo in hp, "loadLogo bulunamadi!"
+hp = hp.replace(old_logo, new_logo)
+
+old_tip = """          if (!isOutgoingOnly)
+            Text(
+              translate("desk_tip"),
+              overflow: TextOverflow.clip,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),"""
+new_tip = """          if (!isOutgoingOnly)
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E293B),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF334155)),
+              ),
+              child: const Text(
+                'Destek ekibimiz aşağıdaki ID ve şifre ile cihazınıza şifreli bağlantı sağlar.',
+                style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 11.5, height: 1.4),
+              ),
+            ),"""
+hp = hp.replace(old_tip, new_tip)
+hp = hp.replace("style: Theme.of(context).textTheme.titleLarge,", "style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),")
+hp = hp.replace("style: TextStyle(\n                          fontSize: 22,\n                        ),", "style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8), letterSpacing: 1.2),")
+hp = hp.replace("style: TextStyle(fontSize: 15),", "style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 1.0),")
+
+with open(home_path, "w", encoding="utf-8") as f:
+    f.write(hp)
+
+# 5. Sag Panel ve Basliklar
+conn_path = "flutter/lib/desktop/pages/connection_page.dart"
+with open(conn_path, "r", encoding="utf-8") as f:
+    cp = f.read()
+cp = cp.replace("if (!isOutgoingOnly) setupServerWidget(),", "")
+cp = cp.replace("translate('Ready')", "'FS Connect Güvenli Sunucu Aktif'")
+cp = cp.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
+with open(conn_path, "w", encoding="utf-8") as f:
+    f.write(cp)
+
+for df_path in ["flutter/lib/common.dart", "flutter/lib/consts.dart"]:
     if os.path.exists(df_path):
         with open(df_path, "r", encoding="utf-8") as f:
             df = f.read()
@@ -126,47 +202,6 @@ for df_path in [
         with open(df_path, "w", encoding="utf-8") as f:
             f.write(df)
 
-tab_page = "flutter/lib/desktop/pages/desktop_tab_page.dart"
-if os.path.exists(tab_page):
-    with open(tab_page, "r", encoding="utf-8") as f:
-        tp = f.read()
-    idx = tp.find("void _showAbout()")
-    if idx != -1:
-        b_start = tp.find("{", idx)
-        depth, end_idx = 0, b_start
-        for i in range(b_start, len(tp)):
-            if tp[i] == "{": depth += 1
-            elif tp[i] == "}":
-                depth -= 1
-                if depth == 0:
-                    end_idx = i + 1
-                    break
-        new_about = '''void _showAbout() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text('FATİH SOFTWARE — FS Connect', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Sürüm: $version', style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            const Text('Kurumsal Uzak Destek ve Ağ Otomasyon Çözümleri', style: TextStyle(fontSize: 13)),
-            const SizedBox(height: 10),
-            const Text('© Fatih Software — Tüm Hakları Saklıdır.', style: TextStyle(fontSize: 11, color: Colors.grey)),
-          ],
-        ),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(translate('Close')))],
-      ),
-    );
-  }'''
-        tp = tp[:idx] + new_about + tp[end_idx:]
-        with open(tab_page, "w", encoding="utf-8") as f:
-            f.write(tp)
-
-# 6. Pencere Basligi ve EXE Ozellikleri
 if os.path.exists("flutter/windows/runner/main.cpp"):
     with open("flutter/windows/runner/main.cpp", "r", encoding="utf-8") as f:
         mc = f.read().replace('L"RustDesk"', 'L"FS Connect"')
@@ -188,4 +223,4 @@ if os.path.exists("Cargo.toml"):
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
 
-print("FS Connect yamalari tamamlandi!")
+print("FS Connect Ozel Arayuz ve Sifre Senkronizasyonu Tamamlandi!")
