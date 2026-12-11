@@ -61,6 +61,15 @@ jobs:
           Remove-Item "$r\bin\cache\flutter_tools.stamp" -Force -ErrorAction SilentlyContinue
           Remove-Item "$r\bin\cache\flutter_tools.snapshot" -Force -ErrorAction SilentlyContinue
 
+      - name: Cache vcpkg
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\vcpkg\installed
+            C:\vcpkg\packages
+            C:\vcpkg\downloads
+          key: vcpkg-win64-libvpx-libyuv-opus-aom
+
       - name: Install vcpkg deps
         shell: pwsh
         run: |
