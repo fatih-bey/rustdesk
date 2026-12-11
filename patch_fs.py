@@ -22,7 +22,7 @@ if os.path.exists('build.py'):
     with open('build.py', 'w', encoding='utf-8') as f:
         f.write(bp)
 
-# 3. FS İkon ve Logo Üretimi
+# 3. FS İkon, PNG ve SVG Logo Üretimi (Flutter Arayüzü SVG Kullanır!)
 size = 512
 canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
 draw = ImageDraw.Draw(canvas)
@@ -47,11 +47,35 @@ for p in ["res/logo.png", "res/icon.png", "res/tray-icon.png", "flutter/assets/l
     if os.path.exists(p):
         canvas.save(p, format="PNG")
 
-# 4. Hakkında (About) Penceresi Özelleştirme
+# Flutter arayüzündeki vektörel SVG logolarını FS logosu ile değiştir
+fs_svg = '''<svg xmlns="http://w3.org" viewBox="0 0 512 512" width="512" height="512">
+  <rect x="16" y="16" width="480" height="480" rx="110" fill="#1C66E8"/>
+  <rect x="19" y="19" width="474" height="474" rx="107" fill="none" stroke="#5FA0FF" stroke-opacity="0.5" stroke-width="4"/>
+  <text x="95" y="345" font-family="Arial, sans-serif" font-weight="bold" font-size="255" fill="#FFFFFF">F</text>
+  <text x="235" y="370" font-family="Arial, sans-serif" font-weight="bold" font-size="230" fill="#EBF5FF">S</text>
+</svg>'''
+
+for p in ["flutter/assets/logo.svg", "flutter/assets/icon.svg", "res/logo-header.svg"]:
+    if os.path.exists(p):
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(fs_svg)
+
+# 4. Uygulama Adı ve Ana Tema Rengi (consts.dart)
+consts_path = "flutter/lib/consts.dart"
+if os.path.exists(consts_path):
+    with open(consts_path, "r", encoding="utf-8") as f:
+        cs = f.read()
+    cs = cs.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
+    cs = cs.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
+    with open(consts_path, "w", encoding="utf-8") as f:
+        f.write(cs)
+
+# 5. Hakkında (About) ve Ana Sekme Başlığı Özelleştirme
 tab_page = "flutter/lib/desktop/pages/desktop_tab_page.dart"
 if os.path.exists(tab_page):
     with open(tab_page, "r", encoding="utf-8") as f:
         tp = f.read()
+    tp = tp.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
     new_about = '''void _showAbout() {
   showDialog(
     context: context,
@@ -91,7 +115,16 @@ if os.path.exists(tab_page):
     with open(tab_page, "w", encoding="utf-8") as f:
         f.write(tp)
 
-# 5. Windows Pencere Başlığı (Sadece başlık değişir, Dart sınıfları bozulmaz)
+# 6. Ana Bağlantı Ekranındaki "RustDesk" Yazılarını Güncelle
+conn_page = "flutter/lib/desktop/pages/connection_page.dart"
+if os.path.exists(conn_page):
+    with open(conn_page, "r", encoding="utf-8") as f:
+        cp = f.read()
+    cp = cp.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
+    with open(conn_page, "w", encoding="utf-8") as f:
+        f.write(cp)
+
+# 7. Windows Pencere Başlığı
 main_cpp = "flutter/windows/runner/main.cpp"
 if os.path.exists(main_cpp):
     with open(main_cpp, "r", encoding="utf-8") as f:
@@ -100,7 +133,7 @@ if os.path.exists(main_cpp):
     with open(main_cpp, "w", encoding="utf-8") as f:
         f.write(mc)
 
-# 6. EXE Özellikleri ve Metadata
+# 8. EXE Özellikleri ve Metadata
 rc_path = "flutter/windows/runner/Runner.rc"
 if os.path.exists(rc_path):
     with open(rc_path, "r", encoding="utf-8", errors="ignore") as f:
