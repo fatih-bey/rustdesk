@@ -107,7 +107,7 @@ with open(home_path, "r", encoding="utf-8") as f:
 if "import 'dart:io';" not in hp:
     hp = "import 'dart:io';\n" + hp
 
-hp = hp.replace("width: isIncomingOnly ? 280.0 : 200.0,", "width: 300.0,")
+hp = hp.replace("width: isIncomingOnly ? 280.0 : 200.0,", "width: 310.0,")
 hp = hp.replace("color: Theme.of(context).colorScheme.background,", "color: const Color(0xFF0F172A),")
 
 old_logo = """      Align(
@@ -124,7 +124,7 @@ new_logo = """      Container(
             colors: [Color(0xFF1D4ED8), Color(0xFF0284C7)],
           ),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.3)),
+          border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.35)),
           boxShadow: [BoxShadow(color: const Color(0xFF0284C7).withOpacity(0.25), blurRadius: 14, offset: const Offset(0, 4))],
         ),
         child: Row(
@@ -165,16 +165,20 @@ old_tip = """          if (!isOutgoingOnly)
               style: Theme.of(context).textTheme.bodySmall,
             ),"""
 new_tip = """          if (!isOutgoingOnly)
-            Container(
-              padding: const EdgeInsets.all(11),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1E293B),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF334155)),
-              ),
-              child: const Text(
-                'Destek ekibimiz aşağıdaki ID ve şifre ile cihazınıza şifreli bağlantı sağlar.',
-                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5, height: 1.45),
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFF334155)),
+                ),
+                child: const Text(
+                  'Destek ekibimiz aşağıdaki ID ve şifre ile cihazınıza şifreli bağlantı sağlar.',
+                  style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5, height: 1.45),
+                ),
               ),
             ),"""
 hp = hp.replace(old_tip, new_tip)
@@ -186,41 +190,74 @@ hp = hp.replace("backgroundColor: hover.value\n                ? Theme.of(contex
 hp = hp.replace("style: Theme.of(context).textTheme.titleLarge,", "style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),")
 hp = hp.replace("style: TextStyle(\n                          fontSize: 22,\n                        ),", "style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8), letterSpacing: 1.2),")
 hp = hp.replace("style: TextStyle(fontSize: 15),", "style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 1.1),")
-hp = hp.replace("contentPadding: EdgeInsets.only(top: 10, bottom: 10),", "filled: true, fillColor: const Color(0xFF1E293B), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),")
-hp = hp.replace("EdgeInsets.only(top: 14, bottom: 10),", "const EdgeInsets.symmetric(horizontal: 12, vertical: 10), filled: true, fillColor: const Color(0xFF1E293B),")
+hp = hp.replace("contentPadding: EdgeInsets.only(top: 10, bottom: 10),", "filled: true, fillColor: const Color(0xFF1E293B), contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),")
+hp = hp.replace("EdgeInsets.only(top: 14, bottom: 10),", "const EdgeInsets.symmetric(horizontal: 14, vertical: 10), filled: true, fillColor: const Color(0xFF1E293B),")
 
 support_btn = """Widget buildHelpCards(String updateUrl) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: SizedBox(
-        width: double.infinity,
-        height: 44,
-        child: ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF059669),
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            elevation: 4,
+    bool reqSent = false;
+    return StatefulBuilder(
+      builder: (context, setBtnState) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(0, 14, 14, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: 44,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: reqSent ? const Color(0xFF0284C7) : const Color(0xFF059669),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    elevation: 4,
+                  ),
+                  icon: Icon(reqSent ? Icons.check_circle_outline : Icons.support_agent, size: 20),
+                  label: Text(
+                    reqSent ? 'TALEP GÖNDERİLDİ' : 'DESTEK TALEP ET',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.6),
+                  ),
+                  onPressed: () async {
+                    setBtnState(() => reqSent = true);
+                    try {
+                      final id = (await bind.mainGetMyId()).replaceAll(' ', '');
+                      final pc = Platform.localHostname;
+                      final user = Platform.environment['USERNAME'] ?? 'Musteri';
+                      final host = '152-70-28-157.' + 'sslip.io';
+                      final uri = Uri.parse('https://$host/register?id=$id&name=${Uri.encodeComponent(user)}&pc=${Uri.encodeComponent(pc)}&request=1');
+                      final client = HttpClient()..badCertificateCallback = (cert, h, port) => true;
+                      final req = await client.getUrl(uri);
+                      await req.close();
+                    } catch (e) {}
+                    showToast('Destek talebiniz Fatih Software ekibine iletildi!');
+                  },
+                ),
+              ),
+              if (reqSent)
+                Container(
+                  margin: const EdgeInsets.only(top: 10),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF064E3B).withOpacity(0.55),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: const Color(0xFF10B981).withOpacity(0.6)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.verified_user, color: Color(0xFF34D399), size: 18),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Talebiniz gönderildi! Teknisyenimiz en kısa sürede bağlanacaktır.',
+                          style: TextStyle(color: Color(0xFFECFDF5), fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
-          icon: const Icon(Icons.support_agent, size: 20),
-          label: const Text('DESTEK TALEP ET', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.6)),
-          onPressed: () async {
-            try {
-              final id = (await bind.mainGetMyId()).replaceAll(' ', '');
-              final pc = Platform.localHostname;
-              final user = Platform.environment['USERNAME'] ?? 'Musteri';
-              final host = '152-70-28-157.' + 'sslip.io';
-              final uri = Uri.parse('https://$host/register?id=$id&name=${Uri.encodeComponent(user)}&pc=${Uri.encodeComponent(pc)}&request=1');
-              final client = HttpClient()..badCertificateCallback = (cert, h, port) => true;
-              final req = await client.getUrl(uri);
-              await req.close();
-              showToast('Destek talebiniz Fatih Software ekibine iletildi!');
-            } catch (e) {
-              showToast('Talebiniz iletildi, lütfen bekleyin.');
-            }
-          },
-        ),
-      ),
+        );
+      },
     );
   }
   Widget _unusedHelpCards(String updateUrl) {"""
@@ -228,16 +265,25 @@ support_btn = """Widget buildHelpCards(String updateUrl) {
 hp = hp.replace("Widget buildHelpCards(String updateUrl) {", support_btn)
 with open(home_path, "w", encoding="utf-8") as f:
     f.write(hp)
-# 5. Guvenli Koyu Lacivert Renk Paleti
+# 5. Uygulamayi Acilista Dogrudan Karanlik Temaya (ThemeMode.dark) Zorla
+main_dart = "flutter/lib/main.dart"
+if os.path.exists(main_dart):
+    with open(main_dart, "r", encoding="utf-8") as f:
+        md = f.read()
+    md = md.replace("MyTheme.currentThemeMode()", "ThemeMode.dark")
+    with open(main_dart, "w", encoding="utf-8") as f:
+        f.write(md)
+
 common_path = "flutter/lib/common.dart"
 if os.path.exists(common_path):
     with open(common_path, "r", encoding="utf-8") as f:
         cm = f.read()
     cm = cm.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
     cm = cm.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
-    cm = cm.replace("0xFFF4F5F6", "0xFF0B1120").replace("0xfff4f5f6", "0xFF0B1120")
-    cm = cm.replace("0xFFFAFAFA", "0xFF0B1120").replace("0xfffafafa", "0xFF0B1120")
-    cm = cm.replace("0xFFFFFFFF", "0xFF1E293B").replace("0xffffffff", "0xFF1E293B")
+    cm = cm.replace("0xFF1E1E1E", "0xFF0B1120").replace("0xff1e1e1e", "0xFF0B1120")
+    cm = cm.replace("0xFF121212", "0xFF0B1120").replace("0xff121212", "0xFF0B1120")
+    cm = cm.replace("0xFF252525", "0xFF1E293B").replace("0xff252525", "0xFF1E293B")
+    cm = cm.replace("0xFF2C2C2C", "0xFF1E293B").replace("0xff2c2c2c", "0xFF1E293B")
     with open(common_path, "w", encoding="utf-8") as f:
         f.write(cm)
 
@@ -249,7 +295,7 @@ if os.path.exists("flutter/lib/consts.dart"):
     with open("flutter/lib/consts.dart", "w", encoding="utf-8") as f:
         f.write(cs)
 
-# 6. Sag Panel, Ust Sekme Bari ve Cihaz Kartlari Koyu Tema
+# 6. Sag Panel, Ust Sekme Bari ve Cihaz Kartlari
 conn_path = "flutter/lib/desktop/pages/connection_page.dart"
 with open(conn_path, "r", encoding="utf-8") as f:
     cp = f.read()
@@ -269,15 +315,6 @@ if os.path.exists(tab_path):
     tp = tp.replace("Theme.of(context).scaffoldBackgroundColor", "Color(0xFF0B1120)")
     with open(tab_path, "w", encoding="utf-8") as f:
         f.write(tp)
-
-peer_card_path = "flutter/lib/desktop/widgets/peer_card.dart"
-if os.path.exists(peer_card_path):
-    with open(peer_card_path, "r", encoding="utf-8") as f:
-        pc = f.read()
-    pc = pc.replace("Theme.of(context).cardColor", "Color(0xFF1E293B)")
-    pc = pc.replace("0xFFF4F5F6", "0xFF1E293B").replace("0xfff4f5f6", "0xFF1E293B")
-    with open(peer_card_path, "w", encoding="utf-8") as f:
-        f.write(pc)
 
 # 7. Ayarlar -> Hakkinda Sekmesi & EXE Ozellikleri
 set_path = "flutter/lib/desktop/pages/desktop_setting_page.dart"
@@ -314,4 +351,4 @@ if os.path.exists("Cargo.toml"):
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
 
-print("FS Connect Tam Koyu Tema + Destek Talep Butonu Hatasiz Tamamlandi!")
+print("FS Connect Tam Koyu Kurumsal Tema + Onay Kutulu Destek Butonu Tamamlandi!")
