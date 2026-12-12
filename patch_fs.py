@@ -191,19 +191,16 @@ hp = hp.replace("Widget buildHelpCards(String updateUrl) {", "Widget buildHelpCa
 
 with open(home_path, "w", encoding="utf-8") as f:
     f.write(hp)
-# 5. Tum Uygulama Renk Paletini Komple Koyu Lacivert Yap (common.dart)
+# 5. Guvenli Koyu Lacivert Renk Paleti (common.dart & consts.dart)
 common_path = "flutter/lib/common.dart"
 if os.path.exists(common_path):
     with open(common_path, "r", encoding="utf-8") as f:
         cm = f.read()
     cm = cm.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
     cm = cm.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
-    cm = cm.replace("Colors.white", "const Color(0xFF1E293B)")
-    cm = cm.replace("Color(0xFFF4F5F6)", "Color(0xFF0B1120)")
-    cm = cm.replace("Color(0xfff4f5f6)", "Color(0xFF0B1120)")
-    cm = cm.replace("Color(0xFFFAFAFA)", "Color(0xFF0B1120)")
-    cm = cm.replace("Color(0xfffafafa)", "Color(0xFF0B1120)")
-    cm = cm.replace("Brightness.light", "Brightness.dark")
+    cm = cm.replace("0xFFF4F5F6", "0xFF0B1120").replace("0xfff4f5f6", "0xFF0B1120")
+    cm = cm.replace("0xFFFAFAFA", "0xFF0B1120").replace("0xfffafafa", "0xFF0B1120")
+    cm = cm.replace("0xFFFFFFFF", "0xFF1E293B").replace("0xffffffff", "0xFF1E293B")
     with open(common_path, "w", encoding="utf-8") as f:
         f.write(cm)
 
@@ -222,9 +219,8 @@ with open(conn_path, "r", encoding="utf-8") as f:
 cp = cp.replace("if (!isOutgoingOnly) setupServerWidget(),", "")
 cp = cp.replace("translate('Ready')", "'FS Connect Güvenli Sunucu Aktif'")
 cp = cp.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
-cp = cp.replace("Theme.of(context).scaffoldBackgroundColor", "const Color(0xFF0B1120)")
-cp = cp.replace("Theme.of(context).colorScheme.background", "const Color(0xFF0B1120)")
-cp = cp.replace("Colors.white", "const Color(0xFF1E293B)")
+cp = cp.replace("Theme.of(context).scaffoldBackgroundColor", "Color(0xFF0B1120)")
+cp = cp.replace("Theme.of(context).colorScheme.background", "Color(0xFF0B1120)")
 with open(conn_path, "w", encoding="utf-8") as f:
     f.write(cp)
 
@@ -232,8 +228,8 @@ tab_path = "flutter/lib/desktop/pages/desktop_tab_page.dart"
 if os.path.exists(tab_path):
     with open(tab_path, "r", encoding="utf-8") as f:
         tp = f.read()
-    tp = tp.replace("Theme.of(context).colorScheme.background", "const Color(0xFF0F172A)")
-    tp = tp.replace("Theme.of(context).scaffoldBackgroundColor", "const Color(0xFF0B1120)")
+    tp = tp.replace("Theme.of(context).colorScheme.background", "Color(0xFF0F172A)")
+    tp = tp.replace("Theme.of(context).scaffoldBackgroundColor", "Color(0xFF0B1120)")
     with open(tab_path, "w", encoding="utf-8") as f:
         f.write(tp)
 
@@ -241,9 +237,8 @@ peer_card_path = "flutter/lib/desktop/widgets/peer_card.dart"
 if os.path.exists(peer_card_path):
     with open(peer_card_path, "r", encoding="utf-8") as f:
         pc = f.read()
-    pc = pc.replace("Colors.white", "const Color(0xFF1E293B)")
-    pc = pc.replace("Theme.of(context).cardColor", "const Color(0xFF1E293B)")
-    pc = pc.replace("Color(0xFFF4F5F6)", "Color(0xFF1E293B)")
+    pc = pc.replace("Theme.of(context).cardColor", "Color(0xFF1E293B)")
+    pc = pc.replace("0xFFF4F5F6", "0xFF1E293B").replace("0xfff4f5f6", "0xFF1E293B")
     with open(peer_card_path, "w", encoding="utf-8") as f:
         f.write(pc)
 
@@ -253,11 +248,11 @@ if os.path.exists(set_path):
     with open(set_path, "r", encoding="utf-8") as f:
         sp = f.read()
     sp = sp.replace("translate('About RustDesk')", "'FATİH SOFTWARE — FS Connect Hakkında'")
-    sp = sp.replace("https://rustdesk.com", "https://152-70-28-157.sslip.io/")
+    sp = sp.replace("https://rustdesk.com", "https://sslip.io")
     sp = sp.replace("Purslane Tech Pte. Ltd.\\n$license", "Fatih Software — Kurumsal Yazılım & Ağ Otomasyon Çözümleri")
     sp = sp.replace("translate('Slogan_tip')", "'FS Connect Güvenli Kurumsal Uzak Destek Altyapısı'")
     sp = sp.replace("Color(0xFF2c8cff)", "Color(0xFF1C66E8)")
-    sp = sp.replace("Theme.of(context).scaffoldBackgroundColor", "const Color(0xFF0B1120)")
+    sp = sp.replace("Theme.of(context).scaffoldBackgroundColor", "Color(0xFF0B1120)")
     with open(set_path, "w", encoding="utf-8") as f:
         f.write(sp)
 
@@ -283,4 +278,4 @@ if os.path.exists("Cargo.toml"):
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
 
-print("FS Connect Tam Koyu Kurumsal Tema Yamasi Basariyla Uygulandi!")
+print("FS Connect Tam Koyu Kurumsal Tema Yamasi Hatasiz Tamamlandi!")
