@@ -99,12 +99,13 @@ for p in ["res/icon.ico", "res/tray_icon.ico", "flutter/windows/runner/resources
 for p in ["res/logo.png", "res/icon.png", "res/tray-icon.png", "flutter/assets/logo.png", "flutter/assets/icon.png"]:
     if os.path.exists(p):
         canvas.save(p, format="PNG")
-# 4. Sol Panel Kontrast, Koyu Kutular ve Kart Gizleme (desktop_home_page.dart)
+
+# 4. Sol Panel Kurumsal Tasarim & Hizalama (desktop_home_page.dart)
 home_path = "flutter/lib/desktop/pages/desktop_home_page.dart"
 with open(home_path, "r", encoding="utf-8") as f:
     hp = f.read()
 
-hp = hp.replace("width: isIncomingOnly ? 280.0 : 200.0,", "width: 295.0,")
+hp = hp.replace("width: isIncomingOnly ? 280.0 : 200.0,", "width: 300.0,")
 hp = hp.replace("color: Theme.of(context).colorScheme.background,", "color: const Color(0xFF0F172A),")
 
 old_logo = """      Align(
@@ -112,27 +113,36 @@ old_logo = """      Align(
         child: loadLogo(),
       ),"""
 new_logo = """      Container(
-        margin: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+        margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF1C66E8), Color(0xFF0EA5E9)]),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF1D4ED8), Color(0xFF0284C7)],
+          ),
           borderRadius: BorderRadius.circular(14),
-          boxShadow: [BoxShadow(color: const Color(0xFF1C66E8).withOpacity(0.35), blurRadius: 12, offset: const Offset(0, 4))],
+          border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.3)),
+          boxShadow: [BoxShadow(color: const Color(0xFF0284C7).withOpacity(0.25), blurRadius: 14, offset: const Offset(0, 4))],
         ),
         child: Row(
           children: [
             Container(
               width: 42, height: 42,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.white.withOpacity(0.2)),
+              ),
               alignment: Alignment.center,
-              child: const Text('FS', style: TextStyle(color: Color(0xFF1C66E8), fontWeight: FontWeight.w900, fontSize: 19)),
+              child: const Text('FS', style: TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.w900, fontSize: 19)),
             ),
             const SizedBox(width: 12),
             const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('FS CONNECT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: 0.5)),
+                  Text('FS CONNECT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: 0.6)),
                   SizedBox(height: 2),
                   Text('Fatih Software Destek', style: TextStyle(color: Color(0xFFE0F2FE), fontSize: 11)),
                 ],
@@ -155,7 +165,7 @@ old_tip = """          if (!isOutgoingOnly)
             ),"""
 new_tip = """          if (!isOutgoingOnly)
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(11),
               decoration: BoxDecoration(
                 color: const Color(0xFF1E293B),
                 borderRadius: BorderRadius.circular(10),
@@ -163,61 +173,95 @@ new_tip = """          if (!isOutgoingOnly)
               ),
               child: const Text(
                 'Destek ekibimiz aşağıdaki ID ve şifre ile cihazınıza şifreli bağlantı sağlar.',
-                style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 11.5, height: 1.4),
+                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5, height: 1.45),
               ),
             ),"""
 hp = hp.replace(old_tip, new_tip)
 
-# Kimlik ve Parola etiketlerini acik gri yap + kutulari koyu slate yap
 hp = hp.replace("color: Theme.of(context)\n                                  .textTheme\n                                  .titleLarge\n                                  ?.color\n                                  ?.withOpacity(0.5)", "color: const Color(0xFF94A3B8)")
 hp = hp.replace("color: textColor?.withOpacity(0.5)", "color: const Color(0xFF94A3B8)")
-hp = hp.replace("color: hover.value ? textColor : textColor?.withOpacity(0.5),", "color: Colors.white,")
+hp = hp.replace("color: hover.value ? textColor : textColor?.withOpacity(0.5),", "color: const Color(0xFF38BDF8),")
 hp = hp.replace("backgroundColor: hover.value\n                ? Theme.of(context).scaffoldBackgroundColor\n                : Theme.of(context).colorScheme.background,", "backgroundColor: const Color(0xFF1E293B),")
-hp = hp.replace("style: Theme.of(context).textTheme.titleLarge,", "style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),")
+hp = hp.replace("style: Theme.of(context).textTheme.titleLarge,", "style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),")
 hp = hp.replace("style: TextStyle(\n                          fontSize: 22,\n                        ),", "style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8), letterSpacing: 1.2),")
-hp = hp.replace("style: TextStyle(fontSize: 15),", "style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 1.0),")
-hp = hp.replace("contentPadding: EdgeInsets.only(top: 10, bottom: 10),", "filled: true, fillColor: const Color(0xFF1E293B), contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),")
-hp = hp.replace("EdgeInsets.only(top: 14, bottom: 10),", "const EdgeInsets.symmetric(horizontal: 10, vertical: 8), filled: true, fillColor: const Color(0xFF1E293B),")
-
-# Pembe Yukle/Install uyari kartini gizle
+hp = hp.replace("style: TextStyle(fontSize: 15),", "style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 1.1),")
+hp = hp.replace("contentPadding: EdgeInsets.only(top: 10, bottom: 10),", "filled: true, fillColor: const Color(0xFF1E293B), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),")
+hp = hp.replace("EdgeInsets.only(top: 14, bottom: 10),", "const EdgeInsets.symmetric(horizontal: 12, vertical: 10), filled: true, fillColor: const Color(0xFF1E293B),")
 hp = hp.replace("Widget buildHelpCards(String updateUrl) {", "Widget buildHelpCards(String updateUrl) { return Container();")
 
 with open(home_path, "w", encoding="utf-8") as f:
     f.write(hp)
+# 5. Tum Uygulama Renk Paletini Komple Koyu Lacivert Yap (common.dart)
+common_path = "flutter/lib/common.dart"
+if os.path.exists(common_path):
+    with open(common_path, "r", encoding="utf-8") as f:
+        cm = f.read()
+    cm = cm.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
+    cm = cm.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
+    cm = cm.replace("Colors.white", "const Color(0xFF1E293B)")
+    cm = cm.replace("Color(0xFFF4F5F6)", "Color(0xFF0B1120)")
+    cm = cm.replace("Color(0xfff4f5f6)", "Color(0xFF0B1120)")
+    cm = cm.replace("Color(0xFFFAFAFA)", "Color(0xFF0B1120)")
+    cm = cm.replace("Color(0xfffafafa)", "Color(0xFF0B1120)")
+    cm = cm.replace("Brightness.light", "Brightness.dark")
+    with open(common_path, "w", encoding="utf-8") as f:
+        f.write(cm)
 
-# 5. Ayarlar -> Hakkinda Sekmesi (desktop_setting_page.dart)
-set_path = "flutter/lib/desktop/pages/desktop_setting_page.dart"
-if os.path.exists(set_path):
-    with open(set_path, "r", encoding="utf-8") as f:
-        sp = f.read()
-    sp = sp.replace("translate('About RustDesk')", "'FATİH SOFTWARE — FS Connect Hakkında'")
-    sp = sp.replace("https://rustdesk.com", "https://152-70-28-157.sslip.io/")
-    sp = sp.replace("https://rustdesk.com", "https://152-70-28-157.sslip.io/")
-    sp = sp.replace("Purslane Tech Pte. Ltd.\\n$license", "Fatih Software — Kurumsal Yazılım & Ağ Otomasyon Çözümleri")
-    sp = sp.replace("translate('Slogan_tip')", "'FS Connect Güvenli Kurumsal Uzak Destek Altyapısı'")
-    sp = sp.replace("Color(0xFF2c8cff)", "Color(0xFF1C66E8)")
-    with open(set_path, "w", encoding="utf-8") as f:
-        f.write(sp)
+if os.path.exists("flutter/lib/consts.dart"):
+    with open("flutter/lib/consts.dart", "r", encoding="utf-8") as f:
+        cs = f.read()
+    cs = cs.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
+    cs = cs.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
+    with open("flutter/lib/consts.dart", "w", encoding="utf-8") as f:
+        f.write(cs)
 
-# 6. Sag Panel, Pencere Basligi ve EXE Ozellikleri
+# 6. Sag Panel, Ust Sekme Bari ve Cihaz Kartlari Koyu Tema
 conn_path = "flutter/lib/desktop/pages/connection_page.dart"
 with open(conn_path, "r", encoding="utf-8") as f:
     cp = f.read()
 cp = cp.replace("if (!isOutgoingOnly) setupServerWidget(),", "")
 cp = cp.replace("translate('Ready')", "'FS Connect Güvenli Sunucu Aktif'")
 cp = cp.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
+cp = cp.replace("Theme.of(context).scaffoldBackgroundColor", "const Color(0xFF0B1120)")
+cp = cp.replace("Theme.of(context).colorScheme.background", "const Color(0xFF0B1120)")
+cp = cp.replace("Colors.white", "const Color(0xFF1E293B)")
 with open(conn_path, "w", encoding="utf-8") as f:
     f.write(cp)
 
-for df_path in ["flutter/lib/common.dart", "flutter/lib/consts.dart"]:
-    if os.path.exists(df_path):
-        with open(df_path, "r", encoding="utf-8") as f:
-            df = f.read()
-        df = df.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
-        df = df.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
-        with open(df_path, "w", encoding="utf-8") as f:
-            f.write(df)
+tab_path = "flutter/lib/desktop/pages/desktop_tab_page.dart"
+if os.path.exists(tab_path):
+    with open(tab_path, "r", encoding="utf-8") as f:
+        tp = f.read()
+    tp = tp.replace("Theme.of(context).colorScheme.background", "const Color(0xFF0F172A)")
+    tp = tp.replace("Theme.of(context).scaffoldBackgroundColor", "const Color(0xFF0B1120)")
+    with open(tab_path, "w", encoding="utf-8") as f:
+        f.write(tp)
 
+peer_card_path = "flutter/lib/desktop/widgets/peer_card.dart"
+if os.path.exists(peer_card_path):
+    with open(peer_card_path, "r", encoding="utf-8") as f:
+        pc = f.read()
+    pc = pc.replace("Colors.white", "const Color(0xFF1E293B)")
+    pc = pc.replace("Theme.of(context).cardColor", "const Color(0xFF1E293B)")
+    pc = pc.replace("Color(0xFFF4F5F6)", "Color(0xFF1E293B)")
+    with open(peer_card_path, "w", encoding="utf-8") as f:
+        f.write(pc)
+
+# 7. Ayarlar -> Hakkinda Sekmesi
+set_path = "flutter/lib/desktop/pages/desktop_setting_page.dart"
+if os.path.exists(set_path):
+    with open(set_path, "r", encoding="utf-8") as f:
+        sp = f.read()
+    sp = sp.replace("translate('About RustDesk')", "'FATİH SOFTWARE — FS Connect Hakkında'")
+    sp = sp.replace("https://rustdesk.com", "https://152-70-28-157.sslip.io/")
+    sp = sp.replace("Purslane Tech Pte. Ltd.\\n$license", "Fatih Software — Kurumsal Yazılım & Ağ Otomasyon Çözümleri")
+    sp = sp.replace("translate('Slogan_tip')", "'FS Connect Güvenli Kurumsal Uzak Destek Altyapısı'")
+    sp = sp.replace("Color(0xFF2c8cff)", "Color(0xFF1C66E8)")
+    sp = sp.replace("Theme.of(context).scaffoldBackgroundColor", "const Color(0xFF0B1120)")
+    with open(set_path, "w", encoding="utf-8") as f:
+        f.write(sp)
+
+# 8. Windows Pencere ve EXE Ozellikleri
 if os.path.exists("flutter/windows/runner/main.cpp"):
     with open("flutter/windows/runner/main.cpp", "r", encoding="utf-8") as f:
         mc = f.read().replace('L"RustDesk"', 'L"FS Connect"')
@@ -239,4 +283,4 @@ if os.path.exists("Cargo.toml"):
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
 
-print("FS Connect Arayuz Kontrast ve Hakkinda Yamasi Tamamlandi!")
+print("FS Connect Tam Koyu Kurumsal Tema Yamasi Basariyla Uygulandi!")
