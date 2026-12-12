@@ -206,7 +206,7 @@ support_btn = """Widget buildHelpCards(String updateUrl) {
           label: const Text('DESTEK TALEP ET', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.6)),
           onPressed: () async {
             try {
-              final id = bind.mainGetMyId().replaceAll(' ', '');
+              final id = (await bind.mainGetMyId()).replaceAll(' ', '');
               final pc = Platform.localHostname;
               final user = Platform.environment['USERNAME'] ?? 'Musteri';
               final host = '152-70-28-157.' + 'sslip.io';
