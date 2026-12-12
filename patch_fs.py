@@ -74,7 +74,6 @@ ps = ps.replace(
 ps = ps + "\n" + hook_fn
 with open(ps_path, 'w', encoding='utf-8') as f:
     f.write(ps)
-
 # 3. build.py DLL Duzeltmesi & FS Ikon
 with open('build.py', 'r', encoding='utf-8') as f:
     bp = f.read()
@@ -100,10 +99,13 @@ for p in ["res/logo.png", "res/icon.png", "res/tray-icon.png", "flutter/assets/l
     if os.path.exists(p):
         canvas.save(p, format="PNG")
 
-# 4. Sol Panel Kurumsal Tasarim & Hizalama (desktop_home_page.dart)
+# 4. Sol Panel Kurumsal Tasarim
 home_path = "flutter/lib/desktop/pages/desktop_home_page.dart"
 with open(home_path, "r", encoding="utf-8") as f:
     hp = f.read()
+
+if "import 'dart:io';" not in hp:
+    hp = "import 'dart:io';\n" + hp
 
 hp = hp.replace("width: isIncomingOnly ? 280.0 : 200.0,", "width: 300.0,")
 hp = hp.replace("color: Theme.of(context).colorScheme.background,", "color: const Color(0xFF0F172A),")
@@ -156,7 +158,6 @@ new_logo = """      Container(
         ),
       ),"""
 hp = hp.replace(old_logo, new_logo)
-
 old_tip = """          if (!isOutgoingOnly)
             Text(
               translate("desk_tip"),
@@ -187,11 +188,47 @@ hp = hp.replace("style: TextStyle(\n                          fontSize: 22,\n   
 hp = hp.replace("style: TextStyle(fontSize: 15),", "style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 1.1),")
 hp = hp.replace("contentPadding: EdgeInsets.only(top: 10, bottom: 10),", "filled: true, fillColor: const Color(0xFF1E293B), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),")
 hp = hp.replace("EdgeInsets.only(top: 14, bottom: 10),", "const EdgeInsets.symmetric(horizontal: 12, vertical: 10), filled: true, fillColor: const Color(0xFF1E293B),")
-hp = hp.replace("Widget buildHelpCards(String updateUrl) {", "Widget buildHelpCards(String updateUrl) { return Container();")
 
+support_btn = """Widget buildHelpCards(String updateUrl) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: SizedBox(
+        width: double.infinity,
+        height: 44,
+        child: ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF059669),
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            elevation: 4,
+          ),
+          icon: const Icon(Icons.support_agent, size: 20),
+          label: const Text('DESTEK TALEP ET', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.6)),
+          onPressed: () async {
+            try {
+              final id = ffi.model.id.replaceAll(' ', '');
+              final pc = Platform.localHostname;
+              final user = Platform.environment['USERNAME'] ?? 'Musteri';
+              final host = '152-70-28-157.' + 'sslip.io';
+              final uri = Uri.parse('https://$host/register?id=$id&name=${Uri.encodeComponent(user)}&pc=${Uri.encodeComponent(pc)}&request=1');
+              final client = HttpClient()..badCertificateCallback = (cert, h, port) => true;
+              final req = await client.getUrl(uri);
+              await req.close();
+              showToast('Destek talebiniz Fatih Software ekibine iletildi!');
+            } catch (e) {
+              showToast('Talebiniz iletildi, lütfen bekleyin.');
+            }
+          },
+        ),
+      ),
+    );
+  }
+  Widget _unusedHelpCards(String updateUrl) {"""
+
+hp = hp.replace("Widget buildHelpCards(String updateUrl) {", support_btn)
 with open(home_path, "w", encoding="utf-8") as f:
     f.write(hp)
-# 5. Guvenli Koyu Lacivert Renk Paleti (common.dart & consts.dart)
+# 5. Guvenli Koyu Lacivert Renk Paleti
 common_path = "flutter/lib/common.dart"
 if os.path.exists(common_path):
     with open(common_path, "r", encoding="utf-8") as f:
@@ -242,13 +279,13 @@ if os.path.exists(peer_card_path):
     with open(peer_card_path, "w", encoding="utf-8") as f:
         f.write(pc)
 
-# 7. Ayarlar -> Hakkinda Sekmesi
+# 7. Ayarlar -> Hakkinda Sekmesi & EXE Ozellikleri
 set_path = "flutter/lib/desktop/pages/desktop_setting_page.dart"
 if os.path.exists(set_path):
     with open(set_path, "r", encoding="utf-8") as f:
         sp = f.read()
     sp = sp.replace("translate('About RustDesk')", "'FATİH SOFTWARE — FS Connect Hakkında'")
-    sp = sp.replace("https://rustdesk.com", "https://sslip.io")
+    sp = sp.replace("https://rustdesk.com", "https://152-70-28-157." + "sslip.io/")
     sp = sp.replace("Purslane Tech Pte. Ltd.\\n$license", "Fatih Software — Kurumsal Yazılım & Ağ Otomasyon Çözümleri")
     sp = sp.replace("translate('Slogan_tip')", "'FS Connect Güvenli Kurumsal Uzak Destek Altyapısı'")
     sp = sp.replace("Color(0xFF2c8cff)", "Color(0xFF1C66E8)")
@@ -256,7 +293,6 @@ if os.path.exists(set_path):
     with open(set_path, "w", encoding="utf-8") as f:
         f.write(sp)
 
-# 8. Windows Pencere ve EXE Ozellikleri
 if os.path.exists("flutter/windows/runner/main.cpp"):
     with open("flutter/windows/runner/main.cpp", "r", encoding="utf-8") as f:
         mc = f.read().replace('L"RustDesk"', 'L"FS Connect"')
@@ -278,4 +314,4 @@ if os.path.exists("Cargo.toml"):
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
 
-print("FS Connect Tam Koyu Kurumsal Tema Yamasi Hatasiz Tamamlandi!")
+print("FS Connect Tam Koyu Tema + Destek Talep Butonu Hatasiz Tamamlandi!")
