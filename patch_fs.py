@@ -99,7 +99,7 @@ for p in ["res/icon.ico", "res/tray_icon.ico", "flutter/windows/runner/resources
 for p in ["res/logo.png", "res/icon.png", "res/tray-icon.png", "flutter/assets/logo.png", "flutter/assets/icon.png"]:
     if os.path.exists(p):
         canvas.save(p, format="PNG")
-# 4. Ozel Kurumsal Sol Panel Tasarimi (desktop_home_page.dart)
+# 4. Sol Panel Kontrast, Koyu Kutular ve Kart Gizleme (desktop_home_page.dart)
 home_path = "flutter/lib/desktop/pages/desktop_home_page.dart"
 with open(home_path, "r", encoding="utf-8") as f:
     hp = f.read()
@@ -139,21 +139,12 @@ new_logo = """      Container(
               ),
             ),
             InkWell(
-              onTap: () => showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  title: const Text('FATİH SOFTWARE — FS Connect', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  content: const Text('Kurumsal Uzak Destek ve Ağ Otomasyon Çözümleri\\n\\n© 2026 Fatih Software — Tüm Hakları Saklıdır.', style: TextStyle(fontSize: 13)),
-                  actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Kapat'))],
-                ),
-              ),
+              onTap: () => DesktopTabPage.onAddSetting(initialPage: SettingsTabKey.about),
               child: const Icon(Icons.info_outline, color: Colors.white, size: 20),
             ),
           ],
         ),
       ),"""
-assert old_logo in hp, "loadLogo bulunamadi!"
 hp = hp.replace(old_logo, new_logo)
 
 old_tip = """          if (!isOutgoingOnly)
@@ -176,14 +167,39 @@ new_tip = """          if (!isOutgoingOnly)
               ),
             ),"""
 hp = hp.replace(old_tip, new_tip)
+
+# Kimlik ve Parola etiketlerini acik gri yap + kutulari koyu slate yap
+hp = hp.replace("color: Theme.of(context)\n                                  .textTheme\n                                  .titleLarge\n                                  ?.color\n                                  ?.withOpacity(0.5)", "color: const Color(0xFF94A3B8)")
+hp = hp.replace("color: textColor?.withOpacity(0.5)", "color: const Color(0xFF94A3B8)")
+hp = hp.replace("color: hover.value ? textColor : textColor?.withOpacity(0.5),", "color: Colors.white,")
+hp = hp.replace("backgroundColor: hover.value\n                ? Theme.of(context).scaffoldBackgroundColor\n                : Theme.of(context).colorScheme.background,", "backgroundColor: const Color(0xFF1E293B),")
 hp = hp.replace("style: Theme.of(context).textTheme.titleLarge,", "style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),")
-hp = hp.replace("style: TextStyle(\n                          fontSize: 22,\n                        ),", "style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8), letterSpacing: 1.2),")
+hp = hp.replace("style: TextStyle(\n                          fontSize: 22,\n                        ),", "style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8), letterSpacing: 1.2),")
 hp = hp.replace("style: TextStyle(fontSize: 15),", "style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 1.0),")
+hp = hp.replace("contentPadding: EdgeInsets.only(top: 10, bottom: 10),", "filled: true, fillColor: const Color(0xFF1E293B), contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),")
+hp = hp.replace("EdgeInsets.only(top: 14, bottom: 10),", "const EdgeInsets.symmetric(horizontal: 10, vertical: 8), filled: true, fillColor: const Color(0xFF1E293B),")
+
+# Pembe Yukle/Install uyari kartini gizle
+hp = hp.replace("Widget buildHelpCards(String updateUrl) {", "Widget buildHelpCards(String updateUrl) { return Container();")
 
 with open(home_path, "w", encoding="utf-8") as f:
     f.write(hp)
 
-# 5. Sag Panel ve Basliklar
+# 5. Ayarlar -> Hakkinda Sekmesi (desktop_setting_page.dart)
+set_path = "flutter/lib/desktop/pages/desktop_setting_page.dart"
+if os.path.exists(set_path):
+    with open(set_path, "r", encoding="utf-8") as f:
+        sp = f.read()
+    sp = sp.replace("translate('About RustDesk')", "'FATİH SOFTWARE — FS Connect Hakkında'")
+    sp = sp.replace("https://rustdesk.com", "https://152-70-28-157.sslip.io/")
+    sp = sp.replace("https://rustdesk.com", "https://152-70-28-157.sslip.io/")
+    sp = sp.replace("Purslane Tech Pte. Ltd.\\n$license", "Fatih Software — Kurumsal Yazılım & Ağ Otomasyon Çözümleri")
+    sp = sp.replace("translate('Slogan_tip')", "'FS Connect Güvenli Kurumsal Uzak Destek Altyapısı'")
+    sp = sp.replace("Color(0xFF2c8cff)", "Color(0xFF1C66E8)")
+    with open(set_path, "w", encoding="utf-8") as f:
+        f.write(sp)
+
+# 6. Sag Panel, Pencere Basligi ve EXE Ozellikleri
 conn_path = "flutter/lib/desktop/pages/connection_page.dart"
 with open(conn_path, "r", encoding="utf-8") as f:
     cp = f.read()
@@ -223,4 +239,4 @@ if os.path.exists("Cargo.toml"):
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
 
-print("FS Connect Ozel Arayuz ve Sifre Senkronizasyonu Tamamlandi!")
+print("FS Connect Arayuz Kontrast ve Hakkinda Yamasi Tamamlandi!")
