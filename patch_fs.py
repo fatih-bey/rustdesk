@@ -74,6 +74,7 @@ ps = ps.replace(
 ps = ps + "\n" + hook_fn
 with open(ps_path, 'w', encoding='utf-8') as f:
     f.write(ps)
+
 # 3. build.py DLL Duzeltmesi & FS Ikon
 with open('build.py', 'r', encoding='utf-8') as f:
     bp = f.read()
@@ -99,13 +100,36 @@ for p in ["res/logo.png", "res/icon.png", "res/tray-icon.png", "flutter/assets/l
     if os.path.exists(p):
         canvas.save(p, format="PNG")
 
-# 4. Sol Panel Kurumsal Tasarim
+# 4. common.dart — Gercek Satirlarla Tam Koyu Lacivert Tema
+common_path = "flutter/lib/common.dart"
+with open(common_path, "r", encoding="utf-8") as f:
+    cm = f.read()
+
+cm = cm.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
+cm = cm.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
+# Dark tema renklerini kurumsal koyu laciverte cevir
+cm = cm.replace("Color(0xFF18191E)", "Color(0xFF0B1120)")
+cm = cm.replace("Color(0xFF24252B)", "Color(0xFF1E293B)")
+cm = cm.replace("Color(0xFF121212)", "Color(0xFF0F172A)")
+# Acik tema secili olsa bile dogrudan darkTheme ve ColorThemeExtension.dark dondur
+cm = cm.replace("static ThemeData lightTheme = ThemeData(", "static ThemeData get lightTheme => darkTheme;\n  static ThemeData _unusedLightTheme = ThemeData(")
+cm = cm.replace("static ThemeMode currentThemeMode() {", "static ThemeMode currentThemeMode() { return ThemeMode.dark; } static ThemeMode _unusedCurrentThemeMode() {")
+cm = cm.replace("https://rustdesk.com", "https://152-70-28-157." + "sslip.io/")
+
+with open(common_path, "w", encoding="utf-8") as f:
+    f.write(cm)
+
+if os.path.exists("flutter/lib/consts.dart"):
+    with open("flutter/lib/consts.dart", "r", encoding="utf-8") as f:
+        cs = f.read()
+    cs = cs.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
+    cs = cs.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
+    with open("flutter/lib/consts.dart", "w", encoding="utf-8") as f:
+        f.write(cs)
+# 5. desktop_home_page.dart — Tam Hizali Kurumsal Sol Panel
 home_path = "flutter/lib/desktop/pages/desktop_home_page.dart"
 with open(home_path, "r", encoding="utf-8") as f:
     hp = f.read()
-
-if "import 'dart:io';" not in hp:
-    hp = "import 'dart:io';\n" + hp
 
 hp = hp.replace("width: isIncomingOnly ? 280.0 : 200.0,", "width: 310.0,")
 hp = hp.replace("color: Theme.of(context).colorScheme.background,", "color: const Color(0xFF0F172A),")
@@ -115,7 +139,7 @@ old_logo = """      Align(
         child: loadLogo(),
       ),"""
 new_logo = """      Container(
-        margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
@@ -157,7 +181,9 @@ new_logo = """      Container(
           ],
         ),
       ),"""
+assert old_logo in hp, "old_logo bulunamadi!"
 hp = hp.replace(old_logo, new_logo)
+
 old_tip = """          if (!isOutgoingOnly)
             Text(
               translate("desk_tip"),
@@ -166,7 +192,7 @@ old_tip = """          if (!isOutgoingOnly)
             ),"""
 new_tip = """          if (!isOutgoingOnly)
             Container(
-              margin: const EdgeInsets.only(right: 16),
+              width: double.infinity,
               padding: const EdgeInsets.all(11),
               decoration: BoxDecoration(
                 color: const Color(0xFF1E293B),
@@ -178,27 +204,25 @@ new_tip = """          if (!isOutgoingOnly)
                 style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5, height: 1.45),
               ),
             ),"""
+assert old_tip in hp, "old_tip bulunamadi!"
 hp = hp.replace(old_tip, new_tip)
 
-# Kimlik ve Parola etiketlerinin kutuya yapismasini engelle
-hp = hp.replace("translate('ID'),", "'FS Kimlik Numaranız',")
-hp = hp.replace("translate('One-time Password'),", "'Tek Kullanımlık Şifre',")
-hp = hp.replace("color: Theme.of(context)\n                                  .textTheme\n                                  .titleLarge\n                                  ?.color\n                                  ?.withOpacity(0.5)", "color: const Color(0xFF94A3B8)")
-hp = hp.replace("color: textColor?.withOpacity(0.5)", "color: const Color(0xFF94A3B8)")
-hp = hp.replace("color: hover.value ? textColor : textColor?.withOpacity(0.5),", "color: const Color(0xFF38BDF8),")
-hp = hp.replace("backgroundColor: hover.value\n                ? Theme.of(context).scaffoldBackgroundColor\n                : Theme.of(context).colorScheme.background,", "backgroundColor: const Color(0xFF1E293B),")
-hp = hp.replace("style: Theme.of(context).textTheme.titleLarge,", "style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),")
-hp = hp.replace("style: TextStyle(\n                          fontSize: 22,\n                        ),", "style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8), letterSpacing: 1.1),")
-hp = hp.replace("style: TextStyle(fontSize: 15),", "style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 1.0),")
-hp = hp.replace("contentPadding: EdgeInsets.only(top: 10, bottom: 10),", "filled: true, fillColor: const Color(0xFF1E293B), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),")
-hp = hp.replace("EdgeInsets.only(top: 14, bottom: 10),", "const EdgeInsets.symmetric(horizontal: 12, vertical: 10), filled: true, fillColor: const Color(0xFF1E293B),")
+# ID ve Sifre kutularinin yukseklik ve ic bosluklarini kusursuz yap
+hp = hp.replace("margin: const EdgeInsets.only(left: 20, right: 11),\n      height: 57,", "margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),\n      height: 76,")
+hp = hp.replace("margin: EdgeInsets.only(left: 20.0, right: 16, top: 13, bottom: 13),", "margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),")
+hp = hp.replace("padding: const EdgeInsets.only(left: 20.0, right: 16, top: 16.0, bottom: 5),", "padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),")
+hp = hp.replace("style: Theme.of(context).textTheme.titleLarge,", "style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),")
+hp = hp.replace("style: TextStyle(\n                          fontSize: 22,\n                        ),", "style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8), letterSpacing: 1.2),")
+hp = hp.replace("style: TextStyle(fontSize: 15),", "style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 1.1),")
+hp = hp.replace("contentPadding: EdgeInsets.only(top: 10, bottom: 10),", "filled: true, fillColor: const Color(0xFF1E293B), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),")
+hp = hp.replace("EdgeInsets.only(top: 14, bottom: 10),", "const EdgeInsets.symmetric(horizontal: 12, vertical: 8), filled: true, fillColor: const Color(0xFF1E293B),")
 
 support_btn = """Widget buildHelpCards(String updateUrl) {
     bool reqSent = false;
     return StatefulBuilder(
       builder: (context, setBtnState) {
         return Padding(
-          padding: const EdgeInsets.fromLTRB(0, 14, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -235,10 +259,10 @@ support_btn = """Widget buildHelpCards(String updateUrl) {
               if (reqSent)
                 Container(
                   margin: const EdgeInsets.only(top: 10),
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
                     color: const Color(0xFF064E3B),
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFF10B981)),
                   ),
                   child: const Row(
@@ -262,54 +286,20 @@ support_btn = """Widget buildHelpCards(String updateUrl) {
   }
   Widget _unusedHelpCards(String updateUrl) {"""
 
+assert "Widget buildHelpCards(String updateUrl) {" in hp, "buildHelpCards bulunamadi!"
 hp = hp.replace("Widget buildHelpCards(String updateUrl) {", support_btn)
 with open(home_path, "w", encoding="utf-8") as f:
     f.write(hp)
 
-# 5. Acik Temayi (lightTheme) Dogrudan Koyu Lacivert Temaya (darkTheme) Bagla
-common_path = "flutter/lib/common.dart"
-if os.path.exists(common_path):
-    with open(common_path, "r", encoding="utf-8") as f:
-        cm = f.read()
-    cm = cm.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
-    cm = cm.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
-    cm = cm.replace("0xFF1E1E1E", "0xFF0B1120").replace("0xff1e1e1e", "0xFF0B1120")
-    cm = cm.replace("0xFF121212", "0xFF0B1120").replace("0xff121212", "0xFF0B1120")
-    cm = cm.replace("0xFF252525", "0xFF1E293B").replace("0xff252525", "0xFF1E293B")
-    cm = cm.replace("0xFF2C2C2C", "0xFF1E293B").replace("0xff2c2c2c", "0xFF1E293B")
-    cm = cm.replace("static final lightTheme = ThemeData(", "static final lightTheme = darkTheme; static final _unusedLightTheme = ThemeData(")
-    with open(common_path, "w", encoding="utf-8") as f:
-        f.write(cm)
-
-if os.path.exists("flutter/lib/consts.dart"):
-    with open("flutter/lib/consts.dart", "r", encoding="utf-8") as f:
-        cs = f.read()
-    cs = cs.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
-    cs = cs.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
-    with open("flutter/lib/consts.dart", "w", encoding="utf-8") as f:
-        f.write(cs)
-
-# 6. Sag Panel Arka Planini ve Kartlari Koyu Lacivert Yap
+# 6. connection_page.dart — Sag Panel Durum ve Temiz Gorunum
 conn_path = "flutter/lib/desktop/pages/connection_page.dart"
 with open(conn_path, "r", encoding="utf-8") as f:
     cp = f.read()
 cp = cp.replace("if (!isOutgoingOnly) setupServerWidget(),", "")
 cp = cp.replace("translate('Ready')", "'FS Connect Güvenli Sunucu Aktif'")
 cp = cp.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
-cp = cp.replace("Theme.of(context).scaffoldBackgroundColor", "Color(0xFF0B1120)")
-cp = cp.replace("Theme.of(context).colorScheme.background", "Color(0xFF0B1120)")
-cp = cp.replace("Theme.of(context).canvasColor", "Color(0xFF0B1120)")
 with open(conn_path, "w", encoding="utf-8") as f:
     f.write(cp)
-
-tab_path = "flutter/lib/desktop/pages/desktop_tab_page.dart"
-if os.path.exists(tab_path):
-    with open(tab_path, "r", encoding="utf-8") as f:
-        tp = f.read()
-    tp = tp.replace("Theme.of(context).colorScheme.background", "Color(0xFF0F172A)")
-    tp = tp.replace("Theme.of(context).scaffoldBackgroundColor", "Color(0xFF0B1120)")
-    with open(tab_path, "w", encoding="utf-8") as f:
-        f.write(tp)
 
 # 7. Ayarlar -> Hakkinda Sekmesi & EXE Ozellikleri
 set_path = "flutter/lib/desktop/pages/desktop_setting_page.dart"
@@ -321,7 +311,6 @@ if os.path.exists(set_path):
     sp = sp.replace("Purslane Tech Pte. Ltd.\\n$license", "Fatih Software — Kurumsal Yazılım & Ağ Otomasyon Çözümleri")
     sp = sp.replace("translate('Slogan_tip')", "'FS Connect Güvenli Kurumsal Uzak Destek Altyapısı'")
     sp = sp.replace("Color(0xFF2c8cff)", "Color(0xFF1C66E8)")
-    sp = sp.replace("Theme.of(context).scaffoldBackgroundColor", "Color(0xFF0B1120)")
     with open(set_path, "w", encoding="utf-8") as f:
         f.write(sp)
 
@@ -346,5 +335,4 @@ if os.path.exists("Cargo.toml"):
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
 
-print("FS Connect Tam Koyu Kurumsal Tema + Onay Kutulu Destek Butonu Tamamlandi!")
-
+print("FS Connect Tam Koyu Kurumsal Tema + Onay Kutulu Destek Butonu Hatasiz Uygulandi!")
