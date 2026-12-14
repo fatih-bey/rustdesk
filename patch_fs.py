@@ -244,13 +244,11 @@ support_btn = """Widget buildHelpCards(String updateUrl) {
                       final id = (await bind.mainGetMyId()).replaceAll(' ', '');
                       final pc = Platform.localHostname;
                       final user = Platform.environment['USERNAME'] ?? 'Musteri';
-                      final uri = Uri.parse('https://fsconnect.com.tr{Uri.encodeComponent(user)}&pc=${Uri.encodeComponent(pc)}&request=1');
-                      final client = HttpClient()..badCertificateCallback = (cert, h, port) => true;
-                      final req = await client.getUrl(uri);
-                      await req.close();
+                      await Process.run('curl.exe', ['-s', '-k', '-m', '6', '-G', 'https://fsconnect.com.tr', '--data-urlencode', 'id=$id', '--data-urlencode', 'name=$user', '--data-urlencode', 'pc=$pc', '--data-urlencode', 'request=1'], runInShell: false);
                     } catch (e) {}
                     showToast('Destek talebiniz Fatih Software ekibine iletildi!');
                   },
+
                 ),
               ),
               if (reqSent)
