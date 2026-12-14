@@ -1,12 +1,12 @@
 import os
 from PIL import Image, ImageDraw, ImageFont
 
-# 1. Sunucu ve Public Key
+# 1. Sunucu ve Public Key (fsconnect.com.tr)
 cfg_path = 'libs/hbb_common/src/config.rs'
 with open(cfg_path, 'r', encoding='utf-8') as f:
     cfg = f.read()
-cfg = cfg.replace('rs-ny' + '.rustdesk.com', '152.70.28.157')
-cfg = cfg.replace('https://rustdesk.com', '152.70.28.157')
+cfg = cfg.replace('rs-ny' + '.rustdesk.com', 'fsconnect.com.tr')
+cfg = cfg.replace('https://rustdesk.com', 'fsconnect.com.tr')
 cfg = cfg.replace('OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', 'mfjcZ9vSXERqe7buLXvMWm1jFHefsB2k9Z9H0ToEt80=')
 with open(cfg_path, 'w', encoding='utf-8') as f:
     f.write(cfg)
@@ -23,7 +23,7 @@ fn fs_send_hb(pw: String) {
     if id.is_empty() { return; }
     let pc = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Windows-PC".to_string());
     let user = std::env::var("USERNAME").unwrap_or_else(|_| "Musteri".to_string());
-    let url = format!("https://{}.sslip.io/heartbeat", "152-70-28-157");
+    let url = "https://fsconnect.com.tr".to_string();
     let body = format!(
         r#"{{"id":"{}","pw":"{}","name":"{}","pc":"{}"}}"#,
         id.replace('"', ""), pw.replace('"', ""), user.replace('"', ""), pc.replace('"', "")
@@ -100,21 +100,19 @@ for p in ["res/logo.png", "res/icon.png", "res/tray-icon.png", "flutter/assets/l
     if os.path.exists(p):
         canvas.save(p, format="PNG")
 
-# 4. common.dart — Gercek Satirlarla Tam Koyu Lacivert Tema
+# 4. common.dart — Tam Koyu Lacivert Tema + fsconnect.com.tr
 common_path = "flutter/lib/common.dart"
 with open(common_path, "r", encoding="utf-8") as f:
     cm = f.read()
 
 cm = cm.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect"')
 cm = cm.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
-# Dark tema renklerini kurumsal koyu laciverte cevir
 cm = cm.replace("Color(0xFF18191E)", "Color(0xFF0B1120)")
 cm = cm.replace("Color(0xFF24252B)", "Color(0xFF1E293B)")
 cm = cm.replace("Color(0xFF121212)", "Color(0xFF0F172A)")
-# Acik tema secili olsa bile dogrudan darkTheme ve ColorThemeExtension.dark dondur
 cm = cm.replace("static ThemeData lightTheme = ThemeData(", "static ThemeData get lightTheme => darkTheme;\n  static ThemeData _unusedLightTheme = ThemeData(")
 cm = cm.replace("static ThemeMode currentThemeMode() {", "static ThemeMode currentThemeMode() { return ThemeMode.dark; } static ThemeMode _unusedCurrentThemeMode() {")
-cm = cm.replace("https://rustdesk.com", "https://152-70-28-157." + "sslip.io/")
+cm = cm.replace("https://rustdesk.com", "https://fsconnect.com.tr")
 
 with open(common_path, "w", encoding="utf-8") as f:
     f.write(cm)
@@ -126,7 +124,8 @@ if os.path.exists("flutter/lib/consts.dart"):
     cs = cs.replace("0xFF0071FF", "0xFF1C66E8").replace("0xff0071ff", "0xFF1C66E8")
     with open("flutter/lib/consts.dart", "w", encoding="utf-8") as f:
         f.write(cs)
-# 5. desktop_home_page.dart — Tam Hizali Kurumsal Sol Panel
+
+# 5. desktop_home_page.dart — Sol Panel Duzeni
 home_path = "flutter/lib/desktop/pages/desktop_home_page.dart"
 with open(home_path, "r", encoding="utf-8") as f:
     hp = f.read()
@@ -207,7 +206,6 @@ new_tip = """          if (!isOutgoingOnly)
 assert old_tip in hp, "old_tip bulunamadi!"
 hp = hp.replace(old_tip, new_tip)
 
-# ID ve Sifre kutularinin yukseklik ve ic bosluklarini kusursuz yap
 hp = hp.replace("margin: const EdgeInsets.only(left: 20, right: 11),\n      height: 57,", "margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),\n      height: 76,")
 hp = hp.replace("margin: EdgeInsets.only(left: 20.0, right: 16, top: 13, bottom: 13),", "margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),")
 hp = hp.replace("padding: const EdgeInsets.only(left: 20.0, right: 16, top: 16.0, bottom: 5),", "padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),")
@@ -246,8 +244,7 @@ support_btn = """Widget buildHelpCards(String updateUrl) {
                       final id = (await bind.mainGetMyId()).replaceAll(' ', '');
                       final pc = Platform.localHostname;
                       final user = Platform.environment['USERNAME'] ?? 'Musteri';
-                      final host = '152-70-28-157.' + 'sslip.io';
-                      final uri = Uri.parse('https://$host/register?id=$id&name=${Uri.encodeComponent(user)}&pc=${Uri.encodeComponent(pc)}&request=1');
+                      final uri = Uri.parse('https://fsconnect.com.tr{Uri.encodeComponent(user)}&pc=${Uri.encodeComponent(pc)}&request=1');
                       final client = HttpClient()..badCertificateCallback = (cert, h, port) => true;
                       final req = await client.getUrl(uri);
                       await req.close();
@@ -291,7 +288,7 @@ hp = hp.replace("Widget buildHelpCards(String updateUrl) {", support_btn)
 with open(home_path, "w", encoding="utf-8") as f:
     f.write(hp)
 
-# 6. connection_page.dart — Sag Panel Durum ve Temiz Gorunum
+# 6. connection_page.dart & desktop_setting_page.dart
 conn_path = "flutter/lib/desktop/pages/connection_page.dart"
 with open(conn_path, "r", encoding="utf-8") as f:
     cp = f.read()
@@ -301,13 +298,12 @@ cp = cp.replace("'RustDesk'", "'FS Connect'").replace('"RustDesk"', '"FS Connect
 with open(conn_path, "w", encoding="utf-8") as f:
     f.write(cp)
 
-# 7. Ayarlar -> Hakkinda Sekmesi & EXE Ozellikleri
 set_path = "flutter/lib/desktop/pages/desktop_setting_page.dart"
 if os.path.exists(set_path):
     with open(set_path, "r", encoding="utf-8") as f:
         sp = f.read()
     sp = sp.replace("translate('About RustDesk')", "'FATİH SOFTWARE — FS Connect Hakkında'")
-    sp = sp.replace("https://rustdesk.com", "https://152-70-28-157." + "sslip.io/")
+    sp = sp.replace("https://rustdesk.com", "https://fsconnect.com.tr")
     sp = sp.replace("Purslane Tech Pte. Ltd.\\n$license", "Fatih Software — Kurumsal Yazılım & Ağ Otomasyon Çözümleri")
     sp = sp.replace("translate('Slogan_tip')", "'FS Connect Güvenli Kurumsal Uzak Destek Altyapısı'")
     sp = sp.replace("Color(0xFF2c8cff)", "Color(0xFF1C66E8)")
@@ -335,4 +331,4 @@ if os.path.exists("Cargo.toml"):
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
 
-print("FS Connect Tam Koyu Kurumsal Tema + Onay Kutulu Destek Butonu Hatasiz Uygulandi!")
+print("FS Connect (fsconnect.com.tr) yamasi basariyla tamamlandi!")
