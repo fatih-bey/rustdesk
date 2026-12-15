@@ -329,7 +329,7 @@ if os.path.exists("Cargo.toml"):
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
 
-# 7. Gorev Cubugu Uygulama Adi & AppData Klasor Adi (FS Connect)
+# 7. Gorev Cubugu Uygulama Adi (Gelen baglanti servisini bozmadan)
 for scan_dir in ["src", "libs/hbb_common/src"]:
     for root_dir, _, files in os.walk(scan_dir):
         for fn in files:
@@ -337,9 +337,8 @@ for scan_dir in ["src", "libs/hbb_common/src"]:
                 fp = os.path.join(root_dir, fn)
                 with open(fp, "r", encoding="utf-8", errors="ignore") as f:
                     txt = f.read()
-                new_txt = txt.replace("RustDesk Remote Desktop", "FS Connect Uzak Destek").replace('"RustDesk"', '"FS Connect"')
-                if new_txt != txt:
+                if "RustDesk Remote Desktop" in txt:
                     with open(fp, "w", encoding="utf-8") as f:
-                        f.write(new_txt)
+                        f.write(txt.replace("RustDesk Remote Desktop", "FS Connect Uzak Destek"))
 
 print("FS Connect (fsconnect.com.tr) yamasi basariyla tamamlandi!")
