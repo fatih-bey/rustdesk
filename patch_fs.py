@@ -341,4 +341,16 @@ for scan_dir in ["src", "libs/hbb_common/src"]:
                     with open(fp, "w", encoding="utf-8") as f:
                         f.write(txt.replace("RustDesk Remote Desktop", "FS Connect Uzak Destek"))
 
+# 8. Flutter Arayuzu & Dil Dosyalarindaki (tr.dart vb.) RustDesk Metinlerini FS Connect Yap
+for root_dir, _, files in os.walk("flutter/lib"):
+    for fn in files:
+        if fn.endswith(".dart"):
+            fp = os.path.join(root_dir, fn)
+            with open(fp, "r", encoding="utf-8", errors="ignore") as f:
+                txt = f.read()
+            new_txt = txt.replace("RustDesk", "FS Connect")
+            if new_txt != txt:
+                with open(fp, "w", encoding="utf-8") as f:
+                    f.write(new_txt)
+
 print("FS Connect (fsconnect.com.tr) yamasi basariyla tamamlandi!")
