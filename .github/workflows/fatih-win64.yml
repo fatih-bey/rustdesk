@@ -76,16 +76,25 @@ jobs:
           C:\vcpkg\vcpkg.exe install --classic --triplet x64-windows-static libvpx libyuv opus aom
           echo "VCPKG_ROOT=C:\vcpkg" >> $env:GITHUB_ENV
 
-      - name: Build EXE
+            - name: Build EXE (Portable & Setup)
         shell: pwsh
         run: |
           cargo install flutter_rust_bridge_codegen --version 1.80.1 --locked
           cd flutter; flutter pub get; cd ..
           flutter_rust_bridge_codegen --rust-input src/flutter_ffi.rs --dart-output flutter/lib/generated_bridge.dart
+          
+          # 1. Tasinabilir (QuickSupport) Surum
           python build.py --flutter --portable
           Get-ChildItem -Filter "*.exe" | Rename-Item -NewName "FS-Connect-qs.exe" -Force
+          
+          # 2. Kurulumlu (Tam Setup & Windows Servisi) Surum
+          python build.py --flutter
+          Get-ChildItem -Filter "*.exe" | Where-Object { $_.Name -ne "FS-Connect-qs.exe" } | Rename-Item -NewName "FS-Connect-Setup.exe" -Force
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FS-Connect-Win64-Portable
-          path: FS-Connect-qs.exe
+          name: FS-Connect-Win64-Paket
+          path: |
+            FS-Connect-qs.exe
+            FS-Connect-Setup.exe
+
