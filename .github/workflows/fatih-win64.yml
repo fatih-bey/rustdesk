@@ -96,4 +96,4 @@ jobs:
           name: FS-Connect-Win64-Paket
           path: |
             FS-Connect-qs.exe
-            FS-Connect-Setup.exe
+            FS-Connect-install.exe
