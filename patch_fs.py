@@ -3,19 +3,30 @@ import shutil
 from PIL import Image, ImageDraw, ImageFont
 
 # ==========================================
-# FS CONNECT OZEL .ICO LOGOSU URETIMI
+# FS CONNECT OZEL .SVG, .PNG VE .ICO LOGOSU
 # ==========================================
 def create_fs_icon():
+    # 1. Tum icon.svg dosyalarini FS logosu yap (build.py buradan .ico uretir)
+    fs_svg = '''<svg xmlns="http://w3.org" viewBox="0 0 256 256" width="256" height="256">
+  <rect x="12" y="12" width="232" height="232" rx="48" fill="#0F172A" stroke="#38BDF8" stroke-width="14"/>
+  <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#38BDF8" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="124">FS</text>
+</svg>'''
+
+    for svg_path in ["flutter/assets/icon.svg", "res/icon.svg", "libs/portable/icon.svg"]:
+        if os.path.exists(svg_path):
+            with open(svg_path, "w", encoding="utf-8") as f:
+                f.write(fs_svg)
+            print(f"FS SVG ikonu guncellendi: {svg_path}")
+
+    # 2. Cok boyutlu PNG ve ICO uretimi
     sizes = [(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
     imgs = []
     for w, h in sizes:
         img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         draw = ImageDraw.Draw(img)
-        # Koyu lacivert-mavi yuvarlatilmis kare arka plan
         margin = max(1, w // 16)
         radius = max(3, w // 5)
         draw.rounded_rectangle([margin, margin, w - margin, h - margin], radius=radius, fill=(15, 23, 42, 255), outline=(56, 189, 248, 255), width=max(1, w // 16))
-        # Ortaya parlak mavi FS yazisi
         font_size = int(w * 0.48)
         try:
             font = ImageFont.truetype("arialbd.ttf", font_size)
@@ -29,17 +40,33 @@ def create_fs_icon():
         draw.text(((w - tw) / 2, (h - th) / 2 - bbox[1]), "FS", fill=(56, 189, 248, 255), font=font)
         imgs.append(img)
 
-    icon_targets = [
-        "flutter/windows/runner/resources/app_icon.ico",
-        "libs/portable/icon.ico",
-        "res/icon.ico"
-    ]
-    for target_ico in icon_targets:
-        if os.path.exists(os.path.dirname(target_ico)):
-            imgs[0].save(target_ico, format="ICO", sizes=sizes, append_images=imgs[1:])
-            print(f"FS ikonu olusturuldu: {target_ico}")
+    # Tum .ico ve ana icon.png dosyalarini degistir
+    fs_svg = '''<svg xmlns="http://w3.org" viewBox="0 0 256 256" width="256" height="256">
+  <rect x="12" y="12" width="232" height="232" rx="48" fill="#0F172A" stroke="#38BDF8" stroke-width="14"/>
+  <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#38BDF8" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="124">FS</text>
+</svg>'''
+
+    for root_dir, _, files in os.walk("."):
+        if any(s in root_dir for s in [".git", "target", "build"]):
+            continue
+        for fn in files:
+            fpath = os.path.join(root_dir, fn)
+            if fn.endswith(".ico"):
+                imgs[0].save(fpath, format="ICO", sizes=sizes, append_images=imgs[1:])
+                print(f"FS ICO guncellendi: {fpath}")
+            elif fn in ["icon.png", "32x32.png", "128x128.png", "256x256.png", "tray-icon.png"]:
+                size_map = {"32x32.png": 1, "128x128.png": 4, "256x256.png": 5}
+                idx = size_map.get(fn, 5)
+                imgs[idx].save(fpath, format="PNG")
+                print(f"FS PNG guncellendi: {fpath}")
+            elif fn in ["icon.svg", "logo.svg", "tray-icon.svg"]:
+                with open(fpath, "w", encoding="utf-8") as f:
+                    f.write(fs_svg)
+                print(f"FS SVG guncellendi: {fpath}")
 
 create_fs_icon()
+
+
 
 # 1. Sunucu, Public Key ve Privacy Linki (APP_NAME'i bozmadan)
 cfg_path = 'libs/hbb_common/src/config.rs'
@@ -425,6 +452,18 @@ for scan_dir in ["src", "libs/hbb_common/src", "flutter/lib"]:
 for root_dir, _, files in os.walk("flutter/lib/utils/lang"):
     for fn in files:
         if fn.endswith(".dart"):
+            fp = os.path.join(root_dir, fn)
+            with open(fp, "r", encoding="utf-8", errors="ignore") as f:
+                txt = f.read()
+            new_txt = txt.replace("RustDesk", "FS Connect")
+            if new_txt != txt:
+                with open(fp, "w", encoding="utf-8") as f:
+                    f.write(new_txt)
+
+# 10. Kurulum Ekrani (libs/portable) Icindeki "RustDesk Yazicisini Yukle" vb. Metinleri Degistir
+for root_dir, _, files in os.walk("libs/portable"):
+    for fn in files:
+        if fn.endswith(".rs"):
             fp = os.path.join(root_dir, fn)
             with open(fp, "r", encoding="utf-8", errors="ignore") as f:
                 txt = f.read()
