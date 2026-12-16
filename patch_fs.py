@@ -2,6 +2,45 @@ import os
 import shutil
 from PIL import Image, ImageDraw, ImageFont
 
+# ==========================================
+# FS CONNECT OZEL .ICO LOGOSU URETIMI
+# ==========================================
+def create_fs_icon():
+    sizes = [(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
+    imgs = []
+    for w, h in sizes:
+        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        # Koyu lacivert-mavi yuvarlatilmis kare arka plan
+        margin = max(1, w // 16)
+        radius = max(3, w // 5)
+        draw.rounded_rectangle([margin, margin, w - margin, h - margin], radius=radius, fill=(15, 23, 42, 255), outline=(56, 189, 248, 255), width=max(1, w // 16))
+        # Ortaya parlak mavi FS yazisi
+        font_size = int(w * 0.48)
+        try:
+            font = ImageFont.truetype("arialbd.ttf", font_size)
+        except Exception:
+            try:
+                font = ImageFont.truetype("DejaVuSans-Bold.ttf", font_size)
+            except Exception:
+                font = ImageFont.load_default()
+        bbox = draw.textbbox((0, 0), "FS", font=font)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        draw.text(((w - tw) / 2, (h - th) / 2 - bbox[1]), "FS", fill=(56, 189, 248, 255), font=font)
+        imgs.append(img)
+
+    icon_targets = [
+        "flutter/windows/runner/resources/app_icon.ico",
+        "libs/portable/icon.ico",
+        "res/icon.ico"
+    ]
+    for target_ico in icon_targets:
+        if os.path.exists(os.path.dirname(target_ico)):
+            imgs[0].save(target_ico, format="ICO", sizes=sizes, append_images=imgs[1:])
+            print(f"FS ikonu olusturuldu: {target_ico}")
+
+create_fs_icon()
+
 # 1. Sunucu, Public Key ve Privacy Linki (APP_NAME'i bozmadan)
 cfg_path = 'libs/hbb_common/src/config.rs'
 with open(cfg_path, 'r', encoding='utf-8') as f:
