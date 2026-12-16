@@ -566,5 +566,22 @@ if os.path.exists(tr_lang):
         f.write(tr)
     print("OK: tr.rs yazici metinleri FS Connect yapildi!")
 
-print("FS Connect (fsconnect.com.tr) yamasi basariyla tamamlandi!")
+# 12. Pencere Basliklarini (Ana Pencere + Kurulum Penceresi) Kesin Olarak FS Connect Yap
+for root_dir, _, files in os.walk("flutter/lib"):
+    for fn in files:
+        if fn.endswith(".dart"):
+            fp = os.path.join(root_dir, fn)
+            with open(fp, "r", encoding="utf-8", errors="ignore") as f:
+                txt = f.read()
+            new_txt = txt.replace(
+                "String getWindowName() {",
+                "String getWindowName() { return 'FS Connect'; } String _unusedGetWindowName() {"
+            )
+            new_txt = new_txt.replace("windowManager.setTitle(getWindowName());", "windowManager.setTitle('FS Connect');")
+            new_txt = new_txt.replace("- Install", "- Kurulum")
+            if new_txt != txt:
+                with open(fp, "w", encoding="utf-8") as f:
+                    f.write(new_txt)
+                print(f"Pencere basligi guncellendi: {fp}")
 
+print("FS Connect (fsconnect.com.tr) yamasi basariyla tamamlandi!")
