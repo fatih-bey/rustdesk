@@ -83,11 +83,14 @@ jobs:
           cd flutter; flutter pub get; cd ..
           flutter_rust_bridge_codegen --rust-input src/flutter_ffi.rs --dart-output flutter/lib/generated_bridge.dart
           python build.py --flutter --portable
-          $qs = Get-ChildItem -Path "flutter\build\windows" -Recurse -Filter "*.exe" | Where-Object { $_.Length -gt 5MB } | Select-Object -First 1
-          Copy-Item $qs.FullName "FS-Connect-qs.exe" -Force
-          python build.py --flutter
-          $setup = Get-ChildItem -Path "flutter\build\windows" -Recurse -Filter "*.exe" | Where-Object { $_.Length -gt 5MB } | Select-Object -First 1
+          Copy-Item "rustdesk_portable.exe" "FS-Connect-qs.exe" -Force
+          $setup = Get-ChildItem -Filter "rustdesk-*-install.exe" | Select-Object -First 1
           Copy-Item $setup.FullName "FS-Connect-Setup.exe" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FS-Connect-Win64
+          path: "FS-Connect-*.exe"
 
       - uses: actions/upload-artifact@v4
         with:
