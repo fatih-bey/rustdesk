@@ -75,30 +75,27 @@ ps = ps + "\n" + hook_fn
 with open(ps_path, 'w', encoding='utf-8') as f:
     f.write(ps)
 
-# 3. build.py DLL Duzeltmesi & FS Ikon
+# 3. build.py DLL Duzeltmesi & Dual EXE (Portable + Setup) Uretimi
 with open('build.py', 'r', encoding='utf-8') as f:
     bp = f.read()
-bp = bp.replace("shutil.copy2('target/release/deps/dylib_virtual_display.dll',", "print('skip dll',")
+
+bp = bp.replace(
+    "shutil.copy2('target/release/deps/dylib_virtual_display.dll',",
+    "print('skip dll',"
+)
+
+old_rename = "os.rename('./rustdesk_portable.exe', f'./rustdesk-{version}-install.exe')"
+new_dual_exe = """import shutil
+    shutil.copy2('./rustdesk_portable.exe', f'./FS-Connect-{version}-Setup.exe')
+    os.replace('./rustdesk_portable.exe', f'./FS-Connect-{version}-Portable.exe')"""
+
+if old_rename in bp:
+    bp = bp.replace(old_rename, new_dual_exe)
+else:
+    print("UYARI: os.rename satiri bulunamadi, build.py yapisi degismis olabilir!")
+
 with open('build.py', 'w', encoding='utf-8') as f:
     f.write(bp)
-
-canvas = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-draw = ImageDraw.Draw(canvas)
-draw.rounded_rectangle([16, 16, 496, 496], radius=110, fill=(28, 102, 232, 255))
-try:
-    ff = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 255)
-    fs = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 230)
-except Exception:
-    ff = fs = ImageFont.load_default()
-draw.text((100, 115), "F", font=ff, fill=(255, 255, 255, 255))
-draw.text((235, 145), "S", font=fs, fill=(235, 245, 255, 255))
-
-for p in ["res/icon.ico", "res/tray_icon.ico", "flutter/windows/runner/resources/app_icon.ico"]:
-    if os.path.exists(p):
-        canvas.save(p, format="ICO", sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
-for p in ["res/logo.png", "res/icon.png", "res/tray-icon.png", "flutter/assets/logo.png", "flutter/assets/icon.png"]:
-    if os.path.exists(p):
-        canvas.save(p, format="PNG")
 
 # 4. common.dart — Tam Koyu Lacivert Tema + fsconnect.com.tr
 common_path = "flutter/lib/common.dart"
