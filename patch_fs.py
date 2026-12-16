@@ -1,13 +1,16 @@
 import os
+import shutil
 from PIL import Image, ImageDraw, ImageFont
 
-# 1. Sunucu ve Public Key (fsconnect.com.tr)
+# 1. Sunucu, Public Key, Uygulama Adi (C:\Program Files\FS Connect) ve Privacy Linki
 cfg_path = 'libs/hbb_common/src/config.rs'
 with open(cfg_path, 'r', encoding='utf-8') as f:
     cfg = f.read()
 cfg = cfg.replace('rs-ny' + '.rustdesk.com', 'fsconnect.com.tr')
-cfg = cfg.replace('https://rustdesk.com', 'fsconnect.com.tr')
+cfg = cfg.replace('https://rustdesk.com', 'https://fsconnect.com.tr')
+cfg = cfg.replace('rustdesk.com', 'fsconnect.com.tr')
 cfg = cfg.replace('OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', 'mfjcZ9vSXERqe7buLXvMWm1jFHefsB2k9Z9H0ToEt80=')
+cfg = cfg.replace('RwLock::new("RustDesk".to_owned())', 'RwLock::new("FS Connect".to_owned())')
 with open(cfg_path, 'w', encoding='utf-8') as f:
     f.write(cfg)
 
@@ -75,18 +78,32 @@ ps = ps + "\n" + hook_fn
 with open(ps_path, 'w', encoding='utf-8') as f:
     f.write(ps)
 
-# 3. build.py DLL Duzeltmesi & Dual EXE (QS + Setup) Uretimi
+# 3. Cikti Binary Adini FS-Connect.exe Yapma & build.py Dual EXE
+if os.path.exists("flutter/windows/CMakeLists.txt"):
+    with open("flutter/windows/CMakeLists.txt", "r", encoding="utf-8") as f:
+        cmake = f.read()
+    cmake = cmake.replace('set(BINARY_NAME "rustdesk")', 'set(BINARY_NAME "FS-Connect")')
+    with open("flutter/windows/CMakeLists.txt", "w", encoding="utf-8") as f:
+        f.write(cmake)
+
+if os.path.exists("libs/portable/src/main.rs"):
+    with open("libs/portable/src/main.rs", "r", encoding="utf-8") as f:
+        pr = f.read()
+    pr = pr.replace("rustdesk.exe", "FS-Connect.exe")
+    pr = pr.replace("https://rustdesk.com", "https://fsconnect.com.tr")
+    pr = pr.replace("rustdesk.com", "fsconnect.com.tr")
+    with open("libs/portable/src/main.rs", "w", encoding="utf-8") as f:
+        f.write(pr)
+
 with open('build.py', 'r', encoding='utf-8') as f:
     bp = f.read()
 
-bp = bp.replace(
-    "shutil.copy2('target/release/deps/dylib_virtual_display.dll',",
-    "print('skip dll',"
-)
+bp = bp.replace("shutil.copy2('target/release/deps/dylib_virtual_display.dll',", "print('skip dll',")
+bp = bp.replace("runner/Release/rustdesk.exe", "runner/Release/FS-Connect.exe")
 
 old_rename = "os.rename('./rustdesk_portable.exe', f'./rustdesk-{version}-install.exe')"
 new_dual_exe = """import shutil
-    shutil.copy2('./rustdesk_portable.exe', './FS-Connect-Setup.exe')
+    shutil.copy2('./rustdesk_portable.exe', './FS-Connect-install.exe')
     os.replace('./rustdesk_portable.exe', './FS-Connect-qs.exe')"""
 
 if old_rename in bp:
@@ -110,6 +127,7 @@ cm = cm.replace("Color(0xFF121212)", "Color(0xFF0F172A)")
 cm = cm.replace("static ThemeData lightTheme = ThemeData(", "static ThemeData get lightTheme => darkTheme;\n  static ThemeData _unusedLightTheme = ThemeData(")
 cm = cm.replace("static ThemeMode currentThemeMode() {", "static ThemeMode currentThemeMode() { return ThemeMode.dark; } static ThemeMode _unusedCurrentThemeMode() {")
 cm = cm.replace("https://rustdesk.com", "https://fsconnect.com.tr")
+cm = cm.replace("rustdesk.com", "fsconnect.com.tr")
 
 with open(common_path, "w", encoding="utf-8") as f:
     f.write(cm)
@@ -245,7 +263,6 @@ support_btn = """Widget buildHelpCards(String updateUrl) {
                     } catch (e) {}
                     showToast('Destek talebiniz Fatih Software ekibine iletildi!');
                   },
-
                 ),
               ),
               if (reqSent)
@@ -299,12 +316,14 @@ if os.path.exists(set_path):
         sp = f.read()
     sp = sp.replace("translate('About RustDesk')", "'FATİH SOFTWARE — FS Connect Hakkında'")
     sp = sp.replace("https://rustdesk.com", "https://fsconnect.com.tr")
+    sp = sp.replace("rustdesk.com", "fsconnect.com.tr")
     sp = sp.replace("Purslane Tech Pte. Ltd.\\n$license", "Fatih Software — Kurumsal Yazılım & Ağ Otomasyon Çözümleri")
     sp = sp.replace("translate('Slogan_tip')", "'FS Connect Güvenli Kurumsal Uzak Destek Altyapısı'")
     sp = sp.replace("Color(0xFF2c8cff)", "Color(0xFF1C66E8)")
     with open(set_path, "w", encoding="utf-8") as f:
         f.write(sp)
 
+# 7. Windows Runner, Gorev Cubugu ve Gorev Yoneticisi Isimleri
 if os.path.exists("flutter/windows/runner/main.cpp"):
     with open("flutter/windows/runner/main.cpp", "r", encoding="utf-8") as f:
         mc = f.read().replace('L"RustDesk"', 'L"FS Connect"')
@@ -313,7 +332,10 @@ if os.path.exists("flutter/windows/runner/main.cpp"):
 
 if os.path.exists("flutter/windows/runner/Runner.rc"):
     with open("flutter/windows/runner/Runner.rc", "r", encoding="utf-8", errors="ignore") as f:
-        rc = f.read().replace("RustDesk", "FS Connect").replace("rustdesk.exe", "FS-Connect-qs.exe")
+        rc = f.read()
+    rc = rc.replace("RustDesk Remote Desktop", "FS Connect")
+    rc = rc.replace("RustDesk", "FS Connect")
+    rc = rc.replace("rustdesk.exe", "FS-Connect.exe")
     with open("flutter/windows/runner/Runner.rc", "w", encoding="utf-8") as f:
         f.write(rc)
 
@@ -321,24 +343,27 @@ if os.path.exists("Cargo.toml"):
     with open("Cargo.toml", "r", encoding="utf-8") as f:
         ct = f.read()
     ct = ct.replace('ProductName = "RustDesk"', 'ProductName = "FS Connect"')
-    ct = ct.replace('FileDescription = "RustDesk"', 'FileDescription = "FS Connect Uzak Destek"')
+    ct = ct.replace('FileDescription = "RustDesk"', 'FileDescription = "FS Connect"')
     ct = ct.replace('CompanyName = "RustDesk"', 'CompanyName = "Fatih Software"')
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
 
-# 7. Gorev Cubugu Uygulama Adi (Gelen baglanti servisini bozmadan)
-for scan_dir in ["src", "libs/hbb_common/src"]:
+# 8. Tum Kaynak Kodlarda Kalan Privacy Linki ve Gorev Cubugu Metinleri
+for scan_dir in ["src", "libs/hbb_common/src", "flutter/lib"]:
     for root_dir, _, files in os.walk(scan_dir):
         for fn in files:
-            if fn.endswith(".rs"):
+            if fn.endswith((".rs", ".dart")):
                 fp = os.path.join(root_dir, fn)
                 with open(fp, "r", encoding="utf-8", errors="ignore") as f:
                     txt = f.read()
-                if "RustDesk Remote Desktop" in txt:
+                new_txt = txt.replace("RustDesk Remote Desktop", "FS Connect")
+                new_txt = new_txt.replace("https://rustdesk.com", "https://fsconnect.com.tr")
+                new_txt = new_txt.replace("rustdesk.com", "fsconnect.com.tr")
+                if new_txt != txt:
                     with open(fp, "w", encoding="utf-8") as f:
-                        f.write(txt.replace("RustDesk Remote Desktop", "FS Connect Uzak Destek"))
+                        f.write(new_txt)
 
-# 8. YALNIZCA Flutter Dil/Ceviri Dosyalarindaki (tr.dart, en.dart vb.) Metinleri Degistir
+# 9. Flutter Dil/Ceviri Dosyalarindaki (tr.dart, en.dart vb.) Metinleri Degistir
 for root_dir, _, files in os.walk("flutter/lib/utils/lang"):
     for fn in files:
         if fn.endswith(".dart"):
