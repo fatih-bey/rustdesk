@@ -460,11 +460,17 @@ if os.path.exists(set_path):
         f.write(sp)
 
 # 7. Windows Runner, Gorev Cubugu ve Gorev Yoneticisi Isimleri
-if os.path.exists("flutter/windows/runner/main.cpp"):
-    with open("flutter/windows/runner/main.cpp", "r", encoding="utf-8") as f:
-        mc = f.read().replace('L"RustDesk"', 'L"FS Connect"')
-    with open("flutter/windows/runner/main.cpp", "w", encoding="utf-8") as f:
-        f.write(mc)
+for win_cpp in [
+    "flutter/windows/runner/main.cpp",
+    "flutter/windows/runner/flutter_window.cpp",
+    "flutter/windows/runner/win32_window.cpp"
+]:
+    if os.path.exists(win_cpp):
+        with open(win_cpp, "r", encoding="utf-8", errors="ignore") as f:
+            mc = f.read()
+        mc = mc.replace('L"RustDesk"', 'L"FS Connect"').replace('"RustDesk"', '"FS Connect"')
+        with open(win_cpp, "w", encoding="utf-8") as f:
+            f.write(mc)
 
 if os.path.exists("flutter/windows/runner/Runner.rc"):
     with open("flutter/windows/runner/Runner.rc", "r", encoding="utf-8", errors="ignore") as f:
@@ -483,6 +489,16 @@ if os.path.exists("Cargo.toml"):
     ct = ct.replace('CompanyName = "RustDesk"', 'CompanyName = "Fatih Software"')
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
+
+for p_file in ["libs/portable/Cargo.toml", "libs/portable/build.rs"]:
+    if os.path.exists(p_file):
+        with open(p_file, "r", encoding="utf-8", errors="ignore") as f:
+            pt = f.read()
+        pt = pt.replace("RustDesk Remote Desktop", "FS Connect")
+        pt = pt.replace('"RustDesk"', '"FS Connect"')
+        pt = pt.replace("rustdesk.exe", "FS-Connect.exe")
+        with open(p_file, "w", encoding="utf-8") as f:
+            f.write(pt)
 
 # ---> TAM BURAYA EKLE <---
 for p_file in ["libs/portable/Cargo.toml", "libs/portable/build.rs"]:
