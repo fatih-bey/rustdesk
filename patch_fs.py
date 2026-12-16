@@ -2,7 +2,7 @@ import os
 import shutil
 from PIL import Image, ImageDraw, ImageFont
 
-# 1. Sunucu, Public Key, Uygulama Adi (C:\Program Files\FS Connect) ve Privacy Linki
+# 1. Sunucu, Public Key ve Privacy Linki (APP_NAME'i bozmadan)
 cfg_path = 'libs/hbb_common/src/config.rs'
 with open(cfg_path, 'r', encoding='utf-8') as f:
     cfg = f.read()
@@ -10,7 +10,6 @@ cfg = cfg.replace('rs-ny' + '.rustdesk.com', 'fsconnect.com.tr')
 cfg = cfg.replace('https://rustdesk.com', 'https://fsconnect.com.tr')
 cfg = cfg.replace('rustdesk.com', 'fsconnect.com.tr')
 cfg = cfg.replace('OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=', 'mfjcZ9vSXERqe7buLXvMWm1jFHefsB2k9Z9H0ToEt80=')
-cfg = cfg.replace('RwLock::new("RustDesk".to_owned())', 'RwLock::new("FS Connect".to_owned())')
 with open(cfg_path, 'w', encoding='utf-8') as f:
     f.write(cfg)
 
@@ -78,7 +77,7 @@ ps = ps + "\n" + hook_fn
 with open(ps_path, 'w', encoding='utf-8') as f:
     f.write(ps)
 
-# 3. Cikti Binary Adini FS-Connect.exe Yapma & build.py Dual EXE
+# 3. Tum Projede Binary Adini FS-Connect.exe Yapma (Ayrintilar Sekmesi + Cokme Korumasi)
 if os.path.exists("flutter/windows/CMakeLists.txt"):
     with open("flutter/windows/CMakeLists.txt", "r", encoding="utf-8") as f:
         cmake = f.read()
@@ -86,20 +85,38 @@ if os.path.exists("flutter/windows/CMakeLists.txt"):
     with open("flutter/windows/CMakeLists.txt", "w", encoding="utf-8") as f:
         f.write(cmake)
 
-if os.path.exists("libs/portable/src/main.rs"):
-    with open("libs/portable/src/main.rs", "r", encoding="utf-8") as f:
-        pr = f.read()
-    pr = pr.replace("rustdesk.exe", "FS-Connect.exe")
-    pr = pr.replace("https://rustdesk.com", "https://fsconnect.com.tr")
-    pr = pr.replace("rustdesk.com", "fsconnect.com.tr")
-    with open("libs/portable/src/main.rs", "w", encoding="utf-8") as f:
-        f.write(pr)
+# Tum .rs, .cpp, .rc, .py ve .dart dosyalarindaki rustdesk.exe referanslarini FS-Connect.exe yap
+for scan_dir in ["src", "libs", "flutter/windows", "flutter/lib"]:
+    for root_dir, _, files in os.walk(scan_dir):
+        for fn in files:
+            if fn.endswith((".rs", ".cpp", ".h", ".rc", ".dart")):
+                fp = os.path.join(root_dir, fn)
+                with open(fp, "r", encoding="utf-8", errors="ignore") as f:
+                    txt = f.read()
+                new_txt = txt.replace("rustdesk.exe", "FS-Connect.exe")
+                new_txt = new_txt.replace("https://rustdesk.com", "https://fsconnect.com.tr")
+                new_txt = new_txt.replace("rustdesk.com", "fsconnect.com.tr")
+                if new_txt != txt:
+                    with open(fp, "w", encoding="utf-8") as f:
+                        f.write(new_txt)
 
+# Kurulum klasoru (C:\Program Files\FS Connect) ve Masaustu/Baslat Menusu kisayollari
+win_rs = "src/platform/windows.rs"
+if os.path.exists(win_rs):
+    with open(win_rs, "r", encoding="utf-8", errors="ignore") as f:
+        wtxt = f.read()
+    wtxt = wtxt.replace('format!("{}\\\\{}", pf, crate::get_app_name())', 'format!("{}\\\\FS Connect", pf)')
+    wtxt = wtxt.replace('let app_name = crate::get_app_name();', 'let app_name = "FS Connect".to_owned();')
+    wtxt = wtxt.replace('"%PUBLIC%\\\\Desktop\\\\\"",\n            tmp_path,\n            crate::get_app_name()', '"%PUBLIC%\\\\Desktop\\\\\"",\n            tmp_path,\n            "FS Connect"')
+    with open(win_rs, "w", encoding="utf-8") as f:
+        f.write(wtxt)
+
+# build.py DLL Duzeltmesi & Dual EXE (QS + Install) Uretimi
 with open('build.py', 'r', encoding='utf-8') as f:
     bp = f.read()
 
 bp = bp.replace("shutil.copy2('target/release/deps/dylib_virtual_display.dll',", "print('skip dll',")
-bp = bp.replace("runner/Release/rustdesk.exe", "runner/Release/FS-Connect.exe")
+bp = bp.replace("rustdesk.exe", "FS-Connect.exe")
 
 old_rename = "os.rename('./rustdesk_portable.exe', f'./rustdesk-{version}-install.exe')"
 new_dual_exe = """import shutil
@@ -113,6 +130,8 @@ else:
 
 with open('build.py', 'w', encoding='utf-8') as f:
     f.write(bp)
+
+
 
 # 4. common.dart — Tam Koyu Lacivert Tema + fsconnect.com.tr
 common_path = "flutter/lib/common.dart"
