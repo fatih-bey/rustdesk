@@ -511,7 +511,7 @@ for p_file in ["libs/portable/Cargo.toml", "libs/portable/build.rs"]:
         with open(p_file, "w", encoding="utf-8") as f:
             f.write(pt)
 
-# 8. Tum Kaynak Kodlarda Kalan Privacy Linki ve Gorev Cubugu Metinleri
+# 8. Tum Kaynak Kodlarda Kalan Privacy Linki, Gorev Cubugu ve Pencere Ust Basliklari
 for scan_dir in ["src", "libs/hbb_common/src", "flutter/lib"]:
     for root_dir, _, files in os.walk(scan_dir):
         for fn in files:
@@ -522,6 +522,11 @@ for scan_dir in ["src", "libs/hbb_common/src", "flutter/lib"]:
                 new_txt = txt.replace("RustDesk Remote Desktop", "FS Connect")
                 new_txt = new_txt.replace("https://rustdesk.com", "https://fsconnect.com.tr")
                 new_txt = new_txt.replace("rustdesk.com", "fsconnect.com.tr")
+                if fn.endswith(".dart"):
+                    new_txt = new_txt.replace(" - Install", " - Kurulum")
+                    new_txt = new_txt.replace("setTitle('RustDesk')", "setTitle('FS Connect')")
+                    new_txt = new_txt.replace('setTitle("RustDesk")', 'setTitle("FS Connect")')
+                    new_txt = new_txt.replace("getWindowName()", "'FS Connect'")
                 if new_txt != txt:
                     with open(fp, "w", encoding="utf-8") as f:
                         f.write(new_txt)
