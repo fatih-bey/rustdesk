@@ -75,7 +75,7 @@ ps = ps + "\n" + hook_fn
 with open(ps_path, 'w', encoding='utf-8') as f:
     f.write(ps)
 
-# 3. build.py DLL Duzeltmesi & Dual EXE (Portable + Setup) Uretimi
+# 3. build.py DLL Duzeltmesi & Dual EXE (QS + Setup) Uretimi
 with open('build.py', 'r', encoding='utf-8') as f:
     bp = f.read()
 
@@ -86,13 +86,13 @@ bp = bp.replace(
 
 old_rename = "os.rename('./rustdesk_portable.exe', f'./rustdesk-{version}-install.exe')"
 new_dual_exe = """import shutil
-    shutil.copy2('./rustdesk_portable.exe', f'./FS-Connect-{version}-Setup.exe')
-    os.replace('./rustdesk_portable.exe', f'./FS-Connect-{version}-Portable.exe')"""
+    shutil.copy2('./rustdesk_portable.exe', './FS-Connect-Setup.exe')
+    os.replace('./rustdesk_portable.exe', './FS-Connect-qs.exe')"""
 
 if old_rename in bp:
     bp = bp.replace(old_rename, new_dual_exe)
 else:
-    print("UYARI: os.rename satiri bulunamadi, build.py yapisi degismis olabilir!")
+    print("UYARI: os.rename satiri bulunamadi!")
 
 with open('build.py', 'w', encoding='utf-8') as f:
     f.write(bp)
