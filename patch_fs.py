@@ -578,7 +578,11 @@ for root_dir, _, files in os.walk("flutter/lib"):
                 "String getWindowName() { return 'FS Connect'; } String _unusedGetWindowName() {"
             )
             new_txt = new_txt.replace("windowManager.setTitle(getWindowName());", "windowManager.setTitle('FS Connect');")
-            new_txt = new_txt.replace("- Install", "- Kurulum")
+            new_txt = new_txt.replace(
+                "windowManager.setAlignment(Alignment.center); // ensure",
+                "windowManager.setAlignment(Alignment.center); windowManager.setTitle('FS Connect - Kurulum');"
+            )
+            new_txt = new_txt.replace("RustDesk Install", "FS Connect - Kurulum")
             if new_txt != txt:
                 with open(fp, "w", encoding="utf-8") as f:
                     f.write(new_txt)
