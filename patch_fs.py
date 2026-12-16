@@ -484,6 +484,17 @@ if os.path.exists("Cargo.toml"):
     with open("Cargo.toml", "w", encoding="utf-8") as f:
         f.write(ct)
 
+# ---> TAM BURAYA EKLE <---
+for p_file in ["libs/portable/Cargo.toml", "libs/portable/build.rs"]:
+    if os.path.exists(p_file):
+        with open(p_file, "r", encoding="utf-8", errors="ignore") as f:
+            pt = f.read()
+        pt = pt.replace("RustDesk Remote Desktop", "FS Connect")
+        pt = pt.replace('"RustDesk"', '"FS Connect"')
+        pt = pt.replace("rustdesk.exe", "FS-Connect.exe")
+        with open(p_file, "w", encoding="utf-8") as f:
+            f.write(pt)
+
 # 8. Tum Kaynak Kodlarda Kalan Privacy Linki ve Gorev Cubugu Metinleri
 for scan_dir in ["src", "libs/hbb_common/src", "flutter/lib"]:
     for root_dir, _, files in os.walk(scan_dir):
