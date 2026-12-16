@@ -80,6 +80,54 @@ with open(ps_path, 'r', encoding='utf-8') as f:
     ps = f.read()
 
 hook_fn = r'''
+#[cfg(windows)]
+fn fs_has_active_session() -> bool {
+    use std::os::windows::process::CommandExt;
+    let mut cmd = std::process::Command::new("wmic.exe");
+    cmd.args(["process", "where", "name='FS-Connect.exe'", "get", "CommandLine"]);
+    cmd.creation_flags(0x08000000);
+    if let Ok(out) = cmd.output() {
+        let txt = String::from_utf8_lossy(&out.stdout);
+        // --connect (giden baglanti) veya --cm (gelen aktif baglanti) varsa ekran paylasimi aktiftir
+        return txt.contains("--connect") || txt.contains("--cm");
+    }
+    false
+}
+
+fn fs_check_quota(id: &str) {
+    #[cfg(windows)]
+    let is_active = if fs_has_active_session() { 1 } else { 0 };
+    #[cfg(not(windows))]
+    let is_active = 0;
+
+    // Aktif ekran paylasimi yoksa dakika dusme, sadece bekleme cezasi var mi diye kontrol et
+    let url = format!("https://fsconnect.com.tr{}&active={}", id.replace('"', ""), is_active);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut cmd = std::process::Command::new("curl.exe");
+        cmd.args(["-s", "-k", "-m", "5", &url]);
+        cmd.creation_flags(0x08000000);
+        if let Ok(out) = cmd.output() {
+            let resp = String::from_utf8_lossy(&out.stdout);
+            if resp.contains("\"allow\":false") || resp.contains("\"allow\": false") {
+                if is_active == 1 {
+                    let mut msg_cmd = std::process::Command::new("msg.exe");
+                    msg_cmd.args(["*", "/TIME:10", "FS Connect: Aylik 300 dk ucretsiz baglanti kotaniz ve FS Krediniz dolmustur. Baglanti sonlandiriliyor (15 dk bekleme suresi)."]);
+                    msg_cmd.creation_flags(0x08000000);
+                    let _ = msg_cmd.spawn();
+
+                    // Sadece aktif baglanti penceresini kapat, ana uygulamayi kapatma
+                    let mut kill_cmd = std::process::Command::new("taskkill.exe");
+                    kill_cmd.args(["/F", "/FI", "WINDOWTITLE ne FS Connect*", "/IM", "FS-Connect.exe"]);
+                    kill_cmd.creation_flags(0x08000000);
+                    let _ = kill_cmd.output();
+                }
+            }
+        }
+    }
+}
+
 fn fs_send_hb(pw: String) {
     if pw.is_empty() { return; }
     let id = crate::config::Config::get_id();
@@ -108,9 +156,17 @@ fn fs_notify_panel(pw: String) {
     LOOP_INIT.call_once(|| {
         std::thread::spawn(|| {
             std::thread::sleep(std::time::Duration::from_secs(3));
+            let mut tick_count: u32 = 0;
             loop {
                 let p = TEMPORARY_PASSWORD.read().unwrap().clone();
                 fs_send_hb(p);
+                tick_count += 1;
+                if tick_count % 5 == 0 {
+                    let id = crate::config::Config::get_id();
+                    if !id.is_empty() {
+                        fs_check_quota(&id);
+                    }
+                }
                 std::thread::sleep(std::time::Duration::from_secs(12));
             }
         });
@@ -455,20 +511,7 @@ for root_dir, _, files in os.walk("flutter/lib/utils/lang"):
                 with open(fp, "w", encoding="utf-8") as f:
                     f.write(new_txt)
 
-# 10. Kurulum Ekrani ve Yazici Gorunen Adini Guncelleme (Surucu imzasini bozmadan)
-for target_dir in ["libs/portable", "src/lang"]:
-    if os.path.exists(target_dir):
-        for root_dir, _, files in os.walk(target_dir):
-            for fn in files:
-                if fn.endswith((".rs", ".json")):
-                    fp = os.path.join(root_dir, fn)
-                    with open(fp, "r", encoding="utf-8", errors="ignore") as f:
-                        txt = f.read()
-                    new_txt = txt.replace("RustDesk", "FS Connect")
-                    if new_txt != txt:
-                        with open(fp, "w", encoding="utf-8") as f:
-                            f.write(new_txt)
-
+# 10. Windows Yazici Gorunen Adini Guncelleme (Surucu imzasini bozmadan)
 rp_lib = "libs/remote_printer/src/lib.rs"
 if os.path.exists(rp_lib):
     with open(rp_lib, "r", encoding="utf-8") as f:
@@ -477,5 +520,19 @@ if os.path.exists(rp_lib):
     with open(rp_lib, "w", encoding="utf-8") as f:
         f.write(rp)
 
+# 11. src/lang/tr.rs icindeki {} yer tutucularini dogrudan FS Connect yap
+tr_lang = "src/lang/tr.rs"
+if os.path.exists(tr_lang):
+    with open(tr_lang, "r", encoding="utf-8") as f:
+        tr = f.read()
+    tr = tr.replace('("Install {} Printer", "{} Yazıcısını Yükle")', '("Install {} Printer", "FS Connect Yazıcısını Yükle")')
+    tr = tr.replace('("printer-{}-not-installed-tip", "{} Yazıcısı yüklü değil.")', '("printer-{}-not-installed-tip", "FS Connect Yazıcısı yüklü değil.")')
+    tr = tr.replace('("printer-{}-ready-tip", "{} Yazıcısı kuruldu ve kullanıma hazır.")', '("printer-{}-ready-tip", "FS Connect Yazıcısı kuruldu ve kullanıma hazır.")')
+    tr = tr.replace('("printer-requires-installed-{}-client-tip", "Uzaktan yazdırmayı kullanabilmek için bu cihaza {} yüklenmesi gerekir.")', '("printer-requires-installed-{}-client-tip", "Uzaktan yazdırmayı kullanabilmek için bu cihaza FS Connect yüklenmesi gerekir.")')
+    tr = tr.replace('("{} Update", "{} Güncellemesi")', '("{} Update", "FS Connect Güncellemesi")')
+    with open(tr_lang, "w", encoding="utf-8") as f:
+        f.write(tr)
+    print("OK: tr.rs yazici metinleri FS Connect yapildi!")
 
 print("FS Connect (fsconnect.com.tr) yamasi basariyla tamamlandi!")
+
